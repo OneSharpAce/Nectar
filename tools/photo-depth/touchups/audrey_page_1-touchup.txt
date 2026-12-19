@@ -1,0 +1,12 @@
+# Touch-ups on the depth model's map (photo pixels, 320 x 240 as the top
+# screen shows it). bump x y radius height: a rounded dome (a negative height
+# dents in); oval x y rx ry height [angle]: the same stretched, turned angle
+# degrees clockwise; cap x0 y0 x1 y1 depth [soft]: nothing nearer than that.
+# Kyu's wine glass, well out in front of her.
+oval 108 120 12 28 0.35
+# The front three's heads, rounded up to their tops: Kyu, Audrey, Tiffany;
+# then Kyu's hair beside her face.
+oval 128 68 28 26 0.15
+oval 182 72 22 22 0.14
+oval 222 72 22 22 0.14
+oval 100 82 14 30 0.12

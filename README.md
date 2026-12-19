@@ -1,0 +1,230 @@
+<p align="center"><img src="docs/media/banner.png" alt="Nectar: Nintendo 3DS Port" width="100%"></p>
+
+**HuniePop on the Nintendo 3DS.** Nectar is a fan-made native port of
+HuniePop for the 3DS and 2DS family, written from scratch in C++. It plays
+the PC game's dates, puzzles, phone and gallery on two screens, with touch
+or buttons, and reads and writes the PC game's own save files.
+
+> **No game content is included.** Nectar contains no art, sound, text or
+> data from HuniePop. Nectar Setup makes the 3DS files from **your own
+> copy** of the game (Steam or GOG), on your PC. HuniePop is an adult game:
+> 18+ only.
+
+<p align="center">
+  <img src="docs/media/title.png" width="300" alt="The title screen on both screens">
+  <img src="docs/media/location.png" width="300" alt="A location: the girl on the top screen, the action menu on the bottom">
+  <img src="docs/media/date-puzzle.png" width="300" alt="A date: the girl and the meters on top, the puzzle board below">
+</p>
+
+## Contents
+- [Features](#features)
+- [Gallery](#gallery)
+- [Installation](#installation)
+- [Controls](#controls)
+- [Deviations from the PC game](#deviations-from-the-pc-game)
+- [Building from source](#building-from-source)
+- [Design](#design)
+- [Credits](#credits)
+- [License](#license)
+- [Legal](#legal)
+
+## Features
+- **The whole game.** Every girl, place, talk, date, gift, text message,
+  trait, ending and secret girl, with the PC game's rules, timings and
+  random numbers, so the same seed gives the same boards.
+- **Your PC save works.** Nectar reads and writes the PC game's
+  `HuniePopSaveData1.game`, so a save can go from PC to 3DS and back.
+- **Two screens.** The girl and her place on the top screen; the menus,
+  the phone, the gifts and the puzzle board on the touch screen.
+- **Touch or buttons.** Everything the mouse does on the PC is a tap or a
+  drag; the whole game can also be played with the buttons alone.
+- **800px top screen** on the New 3DS (and the Old 3DS by choice), for the
+  art at twice the width of the standard mode.
+- **Stereoscopic 3D.** The places, the girls and the gallery photos get
+  depth with the 3D slider, in two styles (Curved or Layers).
+- **The photo gallery**, with the PC game's alternates, censored or
+  uncensored as your save is.
+- **10th-anniversary extras** (optional, downloaded by Setup): Audrey's
+  bonus photo and the anniversary cover as a gallery page of its own.
+- **Hidden settings** behind a button code: censorship, cheats (money,
+  hunie, moves, sentiment, passion, food and drink) and support for a
+  fan-made texture mod.
+- **A HOME Menu icon** through the CIA, which holds the app only. The game's
+  files stay on the SD card.
+
+## Gallery
+| Drag to buy in the Store | Drag a girl to travel to her |
+|:---:|:---:|
+| <img src="docs/media/store-drag.gif" width="360" alt="An item dragged from the Store onto the Buy box"> | <img src="docs/media/girl-finder-drag.gif" width="360" alt="A girl's portrait dragged from the Girl Finder onto the Travel box"> |
+| **A match on a date** | **The save picker** |
+| <img src="docs/media/date-match.gif" width="360" alt="Three tokens matched on the date board"> | <img src="docs/media/save-picker.png" width="360" alt="The title's save picker: one save at a time with arrows"> |
+| **The HunieBee's Store** | **The Girl Finder** |
+| <img src="docs/media/store.png" width="360" alt="The Store app on the bottom screen"> | <img src="docs/media/girl-finder.png" width="360" alt="The Girl Finder app on the bottom screen"> |
+| **The 10th Anniversary page** | |
+| <img src="docs/media/gallery-anniversary.png" width="360" alt="The gallery's 10th Anniversary page"> | |
+
+Captured in the Azahar emulator in the 400px mode.
+
+## Installation
+**You need:**
+- a 3DS or 2DS with custom firmware (Luma3DS) and the Homebrew Launcher
+  (a New 3DS or New 2DS XL runs it best), or the Azahar emulator;
+- HuniePop for Windows (Steam or GOG), installed on your PC.
+
+<p align="center"><img src="docs/media/setup-ready.png" width="360" alt="Nectar Setup's window"></p>
+
+**Steps:**
+1. Download `Nectar.zip` from the [Releases](../../releases) page and unzip
+   it into a folder (not inside OneDrive: Setup makes about 1.5 GB of files).
+2. Run **Nectar Setup.exe** and go down its window:
+   1. **Your game:** found by itself, or pick `HuniePop.exe`.
+   2. **Where you play:** Azahar, your 3DS's SD card in your PC, or your
+      3DS over Wi-Fi (run ftpd on the 3DS and type the address it shows).
+   3. **Extras:** copy your PC save, download the 10th-anniversary art,
+      and an optional texture mod.
+3. Press **Convert and Install**. The first time takes several minutes.
+4. Start Nectar from the Homebrew Launcher (or Azahar). For a HOME Menu
+   icon, install `Nectar.cia` with FBI or another CIA installer. Install
+   the new CIA again after every update.
+
+Run Setup again to add the extras or after an update. Your saves and
+settings are kept. Nectar makes the sound firmware (`sd:/3ds/dspfirm.cdc`)
+from your console the first time if it isn't there.
+
+When Nectar finds files made by an older Setup, it asks you to run the new
+Setup once.
+
+## Controls
+Touch works everywhere, as the mouse does on the PC. The buttons do too:
+
+| Button | Does |
+|---|---|
+| D-pad | moves the frame between buttons, items and slots; at a row's end, turns the page or tab |
+| A | presses what the frame is on; picks up or drops an item |
+| B | back, close; puts a held item back |
+| X | opens or closes the HunieBee (the phone) |
+| L / R | switches the HunieBee's apps (in the gallery: the girl) |
+| ZL / ZR | turns pages (New 3DS) |
+| Y | a photo's other versions in the gallery |
+| START | the menu: Return to Title or Exit Game |
+
+**The drop boxes.** Pick something up and a box slides down from the top of
+the touch screen. Drop the item on it to give it to her, toss it, buy it,
+upgrade a trait or travel to a girl. Let go anywhere else and it goes back.
+
+**On a date**, drag a token along its row or column. With the buttons, A
+grabs a token, the D-pad slides it, and A lets go.
+
+**Hidden settings:** on the title screen press Up, Up, Down, Down, Left,
+Right, Left, Right, B, A.
+
+## Deviations from the PC game
+Nectar follows the PC game as closely as the 3DS allows. Where it plays
+differently, [docs/DEVIATIONS.md](docs/DEVIATIONS.md) lists each change and
+why. In short:
+- Everything you click on the PC is a tap, and buying, upgrading, tossing,
+  giving and traveling are drags onto a drop box. A tap only looks, so a
+  stray touch never spends money.
+- Swipes and page dots turn pages; a menu on START guards against closing
+  the game by accident.
+- Kyu's two lines about opening the phone say "press X" and "bottom", in her
+  own voice.
+- The 10th-anniversary art adds a fifth photo for Audrey and a page of its
+  own.
+
+## Building from source
+Nectar builds on Windows. Nothing from HuniePop is needed to build it; the
+converter makes the game's files later, from a player's own copy.
+
+**You need:**
+- [devkitPro](https://devkitpro.org/wiki/Getting_Started) with the 3DS
+  packages (`3ds-dev`), installed to `C:\devkitPro`. If it's elsewhere, set
+  `NECTAR_DKP_BASH` to its `msys2\usr\bin\bash.exe`.
+- A host C++20 compiler with CMake and Ninja, for the converter and the
+  tests. The scripts find CLion's bundled MinGW, CMake and Ninja; otherwise
+  set `NECTAR_HOST_CMAKE`, `NECTAR_HOST_CXX` (g++) and `NECTAR_HOST_NINJA`
+  to their full paths.
+- PowerShell (Windows PowerShell 5.1 or PowerShell 7).
+- For the release package: `bannertool` and `makerom` (set
+  `NECTAR_BANNERTOOL` and `NECTAR_MAKEROM`, or put them on PATH), Python 3
+  with Pillow (`pip install pillow`) and the .NET 10 SDK (for Nectar Setup).
+
+**Build:**
+```powershell
+./tools/build.ps1 test           # host build (converter, tools) and the unit tests
+./tools/build.ps1 3ds -Ship      # the players' build: build/3ds-ship/app/nectar.3dsx
+./tools/build.ps1 3ds -Release   # testers' build, with the debug keys
+./tools/build.ps1 3ds            # debug build
+./tools/make-release.ps1         # everything, then x_release/Nectar.zip with the CIA
+```
+
+**Convert and run without Setup:**
+```powershell
+# Convert your own copy into work/t2/content (-Data defaults to GOG's install folder).
+./tools/convert-content.ps1 -Data "D:\Games\HuniePop\HuniePop_Data"
+# Copy it and the app to Azahar's SD card, an SD card, or a 3DS over Wi-Fi (ftpd).
+./tools/deploy-content.ps1 -App
+./tools/deploy-content.ps1 -Sd E:\ -App
+./tools/deploy-content.ps1 -Ftp -Ip 192.168.1.20 -App
+```
+Or use `build/host/tools/nectar-convert/nectar-convert.exe` directly; run
+it with no arguments for its commands. The game's log goes to
+`sd:/3ds/nectar/nectar-log.txt`.
+
+**Layout of the source:**
+```
+app/         the 3DS executable and its CIA settings
+core/        the game: scenes, puzzle, phone apps, gallery, saves in play
+platform/    the platform layer: the 3DS backend and a headless one for tests
+formats/     the file formats shared by the converter and the game
+save/        the PC save format (.NET BinaryFormatter), read and written
+converter/   the PC converter: reads the game's Unity 4.2 files directly
+layouts/     the screen layouts and the 3D depth files
+tools/       build and deploy scripts, nectar-convert, Nectar Setup, helpers
+tests/       host unit tests
+third_party/ stb_image, stb_vorbis, rg_etc1
+```
+
+## Design
+HuniePop always felt like it should be a touchscreen game.
+[docs/DESIGN.md](docs/DESIGN.md) is the short story of why Nectar exists and
+why its screens and menus work the way they do.
+
+## Credits
+| | |
+|---|---|
+| **UI Design** | OneSharpAce, Plushymehere, AndreiGAO, elliott_the_guy |
+| **Programming** | OneSharpAce, Claude Code |
+| **Initial Implementation** | Plushymehere |
+| **Community Organization** | AndreiGAO |
+| **Testing** | The many members of the HuniePop 3DS Project Discord |
+| **Motivation / Encouragement** | ratking |
+| **Stylus cursor** | globalreject ([Normal.cur](https://www.rw-designer.com/cursor-detail/7091), CC BY) |
+| **DSP firmware dump** | based on [DSP1](https://github.com/zoogie/DSP1) by zoogie |
+| **10th Anniversary art** | Ninamo (Audrey), Kopianget (the cover), downloaded by Setup |
+| **Nude During Sex (Enhanced Art) mod** | Zoiney (optional, downloaded by the player) |
+| **Special thanks** | HunieDev, for making HuniePop |
+
+Nectar's code was written with the help of AI: Claude (Claude Code, by
+Anthropic) helped write it.
+
+Third-party code and art: [THIRD-PARTY.md](THIRD-PARTY.md).
+
+## License
+Nectar's code is under the [MIT License](LICENSE), Copyright (c) 2026
+OneSharpAce. Third-party code keeps its own licence (see
+[THIRD-PARTY.md](THIRD-PARTY.md)). The license covers Nectar's code only,
+not HuniePop or anything made from it.
+
+## Legal
+- Nectar is a fan project. It is **not affiliated with, endorsed by or
+  connected to HuniePot** or HunieDev. HuniePop and its characters, art,
+  music and text belong to their owners.
+- This repository and the releases contain **no HuniePop content**. You
+  need your own copy of the game; Nectar Setup converts it on your PC.
+- **Never share the converted files** (the `3ds/nectar/content` folder) or
+  builds that include them. They hold the game's content.
+- Contributions that include game files, converted content or anything
+  extracted from the game are not accepted.
+- The screenshots on this page show the game's art as converted from a
+  legally owned copy, to show what the port looks like.

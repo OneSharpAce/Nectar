@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Nectar Setup: the player's setup window. Windows Forms on .NET 10,
+       published self-contained as one file (.NET bundled, so it runs on
+       a PC without .NET installed). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>Nectar Setup</AssemblyName>
+    <RootNamespace>NectarSetup</RootNamespace>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <Product>Nectar</Product>
+    <Description>Nectar Setup: makes the 3DS files from your own copy of HuniePop</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\art\icon.png" LogicalName="icon.png" />
+  </ItemGroup>
+
+</Project>

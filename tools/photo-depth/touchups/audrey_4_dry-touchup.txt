@@ -1,0 +1,4 @@
+# Touch-ups on the depth model's map (photo pixels, 320 x 240 as the top
+# screen shows it). bump x y radius height: a rounded dome added (height in
+# the map's 0 far .. 1 near).
+bump 132 157 18 0.22

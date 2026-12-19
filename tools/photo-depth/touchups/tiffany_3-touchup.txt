@@ -1,0 +1,10 @@
+# Touch-ups on the depth model's map (photo pixels, 320 x 240 as the top
+# screen shows it). bump x y radius height: a rounded dome (a negative height
+# dents in); oval x y rx ry height [angle]: the same stretched, turned angle
+# degrees clockwise; cap x0 y0 x1 y1 depth [soft]: nothing nearer than that.
+# Her chest: the right side, under her hand, back down; the left a little up
+# to match.
+oval 190 110 18 18 -0.1
+oval 154 108 16 15 0.08
+# Her fingers, forward of her underwear.
+oval 132 170 9 18 0.12 -15

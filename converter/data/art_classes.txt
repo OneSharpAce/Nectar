@@ -1,0 +1,32 @@
+# Art class per sprite: "Collection:sprite -> class".
+# '*' matches anything. First matching line wins; unmatched sprites are "ui"
+# and listed in the converter report.
+#
+# Classes: background (opaque paintings: ETC1), character (girls, portraits:
+# ETC1A4 on Old 3DS / RGBA8 on New 3DS), ui (RGBA8), effect (RGBA8, ETC1A4
+# when a scene is over its memory budget).
+
+# Title screen
+TitleScreenSpriteCollection:titlescreen_background -> background
+TitleScreenSpriteCollection:titlescreen_sunrise    -> effect
+TitleScreenSpriteCollection:titlescreen_clouds     -> effect
+TitleScreenSpriteCollection:titlescreen_flash      -> effect
+TitleScreenSpriteCollection:loadscreen_overlay     -> effect
+TitleScreenSpriteCollection:titlescreen_aiko       -> character
+TitleScreenSpriteCollection:titlescreen_audrey     -> character
+TitleScreenSpriteCollection:titlescreen_beli       -> character
+TitleScreenSpriteCollection:titlescreen_jessie     -> character
+TitleScreenSpriteCollection:titlescreen_kyanna     -> character
+TitleScreenSpriteCollection:titlescreen_kyu        -> character
+TitleScreenSpriteCollection:titlescreen_lola       -> character
+TitleScreenSpriteCollection:titlescreen_nikki      -> character
+TitleScreenSpriteCollection:titlescreen_tiffany    -> character
+TitleScreenSpriteCollection:titlescreen_wings      -> character
+TitleScreenSpriteCollection:*                      -> ui   # logo, tokens, prompt, load screen
+UISpriteCollection:*                               -> ui
+
+# Whole collections (the other screens)
+Girl*SpriteCollection:*            -> character
+Photos*SpriteCollection:*          -> character
+Background*SpriteCollection:*      -> background
+DateBackground*SpriteCollection:*  -> background

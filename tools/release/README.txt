@@ -1,0 +1,132 @@
+NECTAR - HuniePop on the 3DS
+============================
+
+A fan port of HuniePop for the 3DS and 2DS family. Nothing from the game comes
+with Nectar: the setup makes the 3DS files from your own copy, on your PC.
+Not affiliated with HuniePot.
+
+
+WHAT YOU NEED
+-------------
+  - A 3DS or 2DS with custom firmware (Luma3DS) and the Homebrew Launcher.
+    A New 3DS / New 2DS XL runs it best.
+    (No need to run DSP1 first: Nectar makes sd:/3ds/dspfirm.cdc, the sound
+    firmware, from your console the first time if it isn't there.)
+  - HuniePop for Windows (Steam or GOG), installed on your PC.
+
+
+SETTING UP
+----------
+1. Unzip Nectar.zip into a folder (don't run it from inside the zip).
+   Not in OneDrive (often the Desktop and Documents): the setup makes about
+   1.5 GB of files there. If it's in OneDrive, or somewhere Windows won't
+   let it save, the setup says so and can move itself to your user folder.
+
+2. Double-click "Nectar Setup.exe" and go down the window:
+
+   1  Your game      Found by itself (a green check). If not, press
+                     "Find HuniePop.exe" and pick it in your game's folder.
+
+   2  Where do you play?   Pick one:
+        Azahar (emulator)  Found by itself. If you see a red X, start
+                           Azahar once, close it, and come back (or press
+                           "Find azahar.exe").
+        3DS (SD card)      Put your 3DS's SD card in your PC. It's found by
+                           itself; if you see a red X, the note says why.
+        3DS (Wi-Fi, ftpd)  Open ftpd on your 3DS and type the address it
+                           shows at the top (like 192.168.1.20:5000).
+
+      A green check means it's ready. A red X means it isn't: rest the
+      mouse on the note to see what to do.
+
+   3  Extras         Tick what you want:
+        - Copy my PC save (it replaces the save Nectar has there; a save
+          already there is kept as a .bak copy first).
+        - The 10th anniversary art (downloaded).
+        - The "Nude During Sex (Enhanced Art)" mod by Zoiney (only if your
+          game doesn't have it already). Press "Download from mega.nz" and
+          download it in your browser: the setup finds it in your Downloads
+          folder and checks it's the mod. Got it somewhere else? "Pick the
+          file..." (a .rar, .zip or .7z, or its resources.assets).
+
+3. Press "Convert and Install". It makes the files from your game, then
+   puts them where you play. The first time takes several minutes. When
+   the line at the bottom turns green, it's done and tells you what's next:
+     Azahar   start Nectar in Azahar (in its game list, or File > Load
+              File... > sdmc\3ds\nectar\nectar.3dsx).
+     SD card  eject the card (Eject in File Explorer), put it in your 3DS
+              and start Nectar from the Homebrew Launcher.
+     Wi-Fi    close ftpd and start Nectar from the Homebrew Launcher.
+              Only what changed is sent. If the Wi-Fi drops, press
+              "Convert and Install" again: it goes on where it stopped.
+
+Run the setup again any time to add the art or the mod. Each install also
+removes old files Nectar no longer has from the 3ds\nectar folder there; it
+keeps your saves, Settings, the game's logs, and the Kickstarter and
+uncensored patch files. Advanced > "Clean install (send everything again)"
+sends every file again, for when something seems wrong with the files.
+
+Copying it yourself: Advanced > "Convert files for manual installation"
+makes the "3ds" folder beside the setup without installing it
+(Advanced > "Open the 3ds folder" shows it). Copy it to the root of your SD
+card, merging it with the 3ds folder already there.
+
+A HOME Menu icon on a 3DS: install Nectar.cia with FBI or another CIA
+installer. Installing to the SD card or over Wi-Fi puts the new one in the
+card's cias folder (and removes old copies of Nectar's CIA there and at the
+card's root); if Nectar is already on the HOME Menu, the setup says so:
+install the new Nectar.cia again after every update, or the HOME Menu icon
+keeps running the old version. The 3ds folder is still needed: it holds the
+game's files.
+
+
+CONTROLS
+--------
+Touch works everywhere, as the mouse does on the PC. The buttons do too:
+
+  D-pad   move the frame between buttons, items and slots;
+          left / right at the end of a row turns to the next page or tab
+  A       press what the frame is on; pick up an item, drop it
+  B       back, close; put a held item back where it was
+  X       open or close the HunieBee (the phone)
+  L / R   switch the HunieBee's apps (in the gallery: the girl)
+  ZL / ZR turn pages (New 3DS); on a screen without pages, its bottom arrows
+  Y       a photo's other versions in the gallery
+  START   a menu: Return to Title or Exit Game (what wasn't saved since
+          your last travel is lost); START again or B closes it
+
+The puzzle: A on a token grabs it, each D-pad press slides it one square
+along its row or column, A lets go, B puts it back.
+
+
+THE DROP BOXES
+--------------
+Pick something up and a box slides down from the top of the bottom screen.
+Drop the item on it to:
+  Give to <girl>   gifts, food and drinks, and a date's gifts
+  Toss Item        an item in the Inventory
+  Buy for ...      an item in the Store
+  Upgrade for ...  a trait in Traits
+  Travel           a girl in the Girl Finder: go to where she is
+                   (a tap on her only shows where that is)
+Let go anywhere else and it goes back. With the buttons: A picks it up, Up
+moves it onto the box, A drops it, B puts it back.
+
+
+HIDDEN SETTINGS
+---------------
+On the title screen, press:
+
+    Up, Up, Down, Down, Left, Right, Left, Right, B, A
+
+Settings then shows extra pages after the usual ones: the Nude Mod (with the
+mod), nude, puzzle, food and drink, Munie and Hunie cheats, and Hidden Menus
+(Always Show skips the code).
+
+
+REPORTING PROBLEMS
+------------------
+Send what you did and what happened, with sd:/3ds/nectar/nectar-log.txt.
+For setup problems, send the log it names (in setup\logs).
+
+Credits are in the game (Credits on the save menu). HuniePop is by HunieDev.

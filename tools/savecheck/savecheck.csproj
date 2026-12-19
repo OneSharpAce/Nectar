@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Loads HuniePop saves (the PC's or Nectar-written) with real .NET
+       BinaryFormatter and the game's own classes: proof that the PC game
+       will read what Nectar writes. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <EnableUnsafeBinaryFormatterSerialization>true</EnableUnsafeBinaryFormatterSerialization>
+    <NoWarn>SYSLIB0011;SYSLIB0050</NoWarn>
+    <RollForward>LatestPatch</RollForward>
+  </PropertyGroup>
+</Project>

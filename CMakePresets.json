@@ -1,0 +1,51 @@
+{
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "3ds-debug",
+      "displayName": "3DS Debug (run from devkitPro msys2)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/3ds-debug",
+      "toolchainFile": "/opt/devkitpro/cmake/3DS.cmake",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "3ds-release",
+      "displayName": "3DS Release (run from devkitPro msys2)",
+      "inherits": "3ds-debug",
+      "binaryDir": "${sourceDir}/build/3ds-release",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "3ds-ship",
+      "displayName": "3DS ship (players: no cheats, hidden menus, debug hooks or title return)",
+      "inherits": "3ds-release",
+      "binaryDir": "${sourceDir}/build/3ds-ship",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "NECTAR_SHIP": "ON" }
+    },
+    {
+      "name": "host",
+      "displayName": "Host headless + tests",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/host",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "NECTAR_PLATFORM": "headless",
+        "NECTAR_BUILD_TESTS": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "3ds-debug", "configurePreset": "3ds-debug" },
+    { "name": "3ds-release", "configurePreset": "3ds-release" },
+    { "name": "3ds-ship", "configurePreset": "3ds-ship" },
+    { "name": "host", "configurePreset": "host" }
+  ],
+  "testPresets": [
+    {
+      "name": "host",
+      "configurePreset": "host",
+      "output": { "outputOnFailure": true }
+    }
+  ]
+}

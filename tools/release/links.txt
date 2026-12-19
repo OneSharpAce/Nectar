@@ -1,0 +1,13 @@
+# Nectar Setup's download links. Edit these when a download moves: no new
+# setup needed.
+#
+#   mod <url>              the mod's page, opened by "Download from mega.nz"
+#                          (the first mod line). Any copy of the mod works:
+#                          setup checks the girls' art inside it, not the file.
+#   art <file> <url>       a 10th anniversary picture, downloaded by setup
+
+mod https://mega.nz/file/RZ5BmADR#Yg3wtaCGhP2hcEzQEyZh3M5LK1cJppZRqW_KKtVYVMI
+
+art Hp_10th_anniversary_audrey_dry.jpg https://static.wikitide.net/huniepopwiki/a/a3/Hp_10th_anniversary_audrey_dry.jpg
+art Hp_10th_anniversary_audrey_wet.jpg https://static.wikitide.net/huniepopwiki/3/3f/Hp_10th_anniversary_audrey_wet.jpg
+art Hp_10th_anniversary_cover.jpg https://drive.google.com/uc?export=download&id=1k5tjQ4H29FzZbNdStB6v9RpbJS4ywgzV

@@ -1,0 +1,251 @@
+#include "nectar/core/save_store.h"
+
+#include "nectar/core/scene.h"
+#include "nectar/formats/container.h"
+#include "nectar/platform/fs.h"
+#include "nectar/platform/platform.h"
+
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+
+namespace nectar::core {
+namespace {
+
+constexpr const char* kSave = "saves/HuniePopSaveData1.game";
+constexpr const char* kSaveOld = "saves/HuniePopSaveData.game";
+constexpr const char* kBackup = "saves/HuniePopSaveData1.game.bak";
+constexpr const char* kBonus = "huniepop_kickstarter_bonus_6DAC2798E0.game";
+constexpr const char* kPatch = "huniepop_uncensored_patch.game";
+constexpr std::uint32_t kMaxFile = 4u << 20; // a save is ~40 KB
+
+bool read_all(const char* path, std::vector<std::uint8_t>* out) {
+    std::uint32_t size = 0;
+    if (!fs::file_size(path, &size) || size == 0 || size > kMaxFile) return false;
+    out->resize(size);
+    std::uint32_t got = 0;
+    return fs::read_file(path, out->data(), size, &got) && got == size;
+}
+
+} // namespace
+
+void SaveStore::load() {
+    namespace plat = nectar::platform;
+    read_game_info();
+    read_names();
+    read_bonus();
+    std::uint32_t patch = 0;
+    uncensor_patch_ = fs::file_size(kPatch, &patch);
+
+    const char* path = kSave;
+    if (!read_all(kSave, &loaded_bytes_)) {
+        path = kSaveOld;
+        if (!read_all(kSaveOld, &loaded_bytes_)) {
+            // The PC's first launch: it makes a new save (four empty slots),
+            // written at the first save (New Game needs a save to start in).
+            loaded_bytes_.clear();
+            game_.create();
+            game_.write(&saved_bytes_); // (the settings' restore point, as a loaded save's)
+            plat::log("save: none in %ssaves/: a new one made (every slot empty; written at the first save)%s", fs::root(),
+                      game_.loaded() ? "" : " FAILED");
+            return;
+        }
+    }
+    std::string error;
+    if (!game_.load(loaded_bytes_.data(), loaded_bytes_.size(), &error)) {
+        plat::log("save: %s: %s (left untouched; slots shown empty)", path, error.c_str());
+        loaded_bytes_.clear();
+        return;
+    }
+    saved_bytes_ = loaded_bytes_;
+    int started = 0;
+    for (int i = 0; i < game_.slot_count(); ++i) started += game_.slot(i).started ? 1 : 0;
+    plat::log("save: %s, %d of %d slots started", path, started, game_.slot_count());
+}
+
+bool SaveStore::write() {
+    namespace plat = nectar::platform;
+    if (!has_save()) return false;
+    if (!backed_up_ && !loaded_bytes_.empty()) {
+        // The session's starting save, before anything changes it.
+        if (!fs::write_file(kBackup, loaded_bytes_.data(), static_cast<std::uint32_t>(loaded_bytes_.size()))) {
+            plat::log("save: can't write the backup %s: not saving", kBackup);
+            return false;
+        }
+        backed_up_ = true;
+    }
+    std::vector<std::uint8_t> bytes;
+    game_.write(&bytes);
+    if (!fs::write_file(kSave, bytes.data(), static_cast<std::uint32_t>(bytes.size()))) {
+        plat::log("save: can't write %s", kSave);
+        return false;
+    }
+    plat::log("save: written (%u bytes)", static_cast<unsigned>(bytes.size()));
+    saved_bytes_ = std::move(bytes);
+    return true;
+}
+
+bool SaveStore::write_settings() {
+    namespace plat = nectar::platform;
+    if (!has_save()) return false;
+    // The restore point with the settings as they are now.
+    save::SaveGame last;
+    std::string error;
+    if (saved_bytes_.empty() || !last.load(saved_bytes_.data(), saved_bytes_.size(), &error)) {
+        plat::log("save: settings not written (no save to write them into: %s)", error.c_str());
+        return false;
+    }
+    last.set_settings(game_.settings());
+    std::vector<std::uint8_t> bytes;
+    last.write(&bytes);
+    if (!backed_up_ && !loaded_bytes_.empty()) {
+        if (!fs::write_file(kBackup, loaded_bytes_.data(), static_cast<std::uint32_t>(loaded_bytes_.size()))) {
+            plat::log("save: can't write the backup %s: not saving", kBackup);
+            return false;
+        }
+        backed_up_ = true;
+    }
+    if (!fs::write_file(kSave, bytes.data(), static_cast<std::uint32_t>(bytes.size()))) {
+        plat::log("save: can't write %s", kSave);
+        return false;
+    }
+    plat::log("save: settings written (%u bytes)", static_cast<unsigned>(bytes.size()));
+    saved_bytes_ = std::move(bytes);
+    return true;
+}
+
+void SaveStore::discard_unsaved() {
+    if (!has_save() || saved_bytes_.empty()) return;
+    const save::SavedSettings settings = game_.settings();
+    std::string error;
+    if (!game_.load(saved_bytes_.data(), saved_bytes_.size(), &error)) {
+        platform::log("save: can't restore the last save (%s)", error.c_str());
+        return;
+    }
+    game_.set_settings(settings);
+    platform::log("save: back to the last save point (unsaved changes dropped)");
+}
+
+bool SaveStore::apply_uncensor_rule() {
+    if (!has_save()) return false;
+    save::SavedSettings s = game_.settings();
+    if (!s.censored || (censored_build_ && !uncensor_patch_)) return false;
+    s.censored = false;
+    game_.set_settings(s);
+    write_settings();
+    platform::log("save: uncensored (%s)", uncensor_patch_ ? "the patch file is there" : "the build isn't censored");
+    return true;
+}
+
+bool SaveStore::set_uncensored(bool uncensored) {
+    bool ok = true;
+    if (uncensored) {
+        const char nothing = 0;
+        ok = fs::write_file(kPatch, &nothing, 0);
+    } else {
+        ok = fs::remove_file(kPatch);
+    }
+    std::uint32_t size = 0;
+    uncensor_patch_ = fs::file_size(kPatch, &size);
+    if (has_save()) {
+        save::SavedSettings s = game_.settings();
+        if (s.censored == uncensored) {
+            s.censored = !uncensored;
+            game_.set_settings(s);
+            ok = write_settings() && ok;
+        }
+    }
+    platform::log("save: %s by the Censorship menu (patch file %s)", uncensored ? "uncensored" : "censored",
+                  uncensor_patch_ ? "there" : "gone");
+    return ok;
+}
+
+bool SaveStore::uncensored() const {
+    if (has_save()) return !game_.settings().censored;
+    return !censored_build_ || uncensor_patch_;
+}
+
+void SaveStore::read_game_info() {
+    char path[96];
+    std::snprintf(path, sizeof path, "%s/manifest.bin", Scene::content_dir());
+    std::vector<std::uint8_t> bytes;
+    if (!read_all(path, &bytes)) return;
+    const formats::FileView view{bytes.data(), bytes.size()};
+    if (!view.valid(formats::kKindManifest, 1)) return;
+    std::size_t n = 0;
+    struct Info {
+        std::uint32_t converter_version, file_count;
+        std::uint8_t censored_version, reserved[7];
+    };
+    if (const auto* info = static_cast<const Info*>(view.section(formats::fourcc("MANI"), sizeof(Info), &n)); info && n) {
+        censored_build_ = info->censored_version != 0;
+    }
+    if (const auto* str = static_cast<const std::uint32_t*>(view.section(formats::fourcc("MVER"), 4, &n)); str && n) {
+        version_ = view.string(*str);
+    }
+}
+
+void SaveStore::read_names() {
+    names_.clear();
+    char path[96];
+    std::snprintf(path, sizeof path, "%s/names.txt", Scene::content_dir());
+    std::vector<std::uint8_t> bytes;
+    if (!read_all(path, &bytes)) return;
+    std::string text(bytes.begin(), bytes.end());
+    std::size_t start = 0;
+    while (start < text.size()) {
+        std::size_t end = text.find('\n', start);
+        if (end == std::string::npos) end = text.size();
+        const std::string line = text.substr(start, end - start);
+        start = end + 1;
+        const std::size_t a = line.find(' '), b = a == std::string::npos ? a : line.find(' ', a + 1);
+        if (b == std::string::npos) continue;
+        Name n;
+        n.girl = line.compare(0, a, "girl") == 0;
+        n.id = std::atoi(line.c_str() + a + 1);
+        n.name = line.substr(b + 1);
+        if (!n.name.empty() && n.name.back() == '\r') n.name.pop_back();
+        names_.push_back(std::move(n));
+    }
+}
+
+void SaveStore::read_bonus() {
+    // The Kickstarter file's love potions.
+    love_potions_ = read_kickstarter_bonus();
+}
+
+int SaveStore::read_kickstarter_bonus() {
+    // The Kickstarter bonus file, written by BinaryFormatter like the save: its love potions.
+    std::vector<std::uint8_t> bytes;
+    if (!read_all(kBonus, &bytes)) return -1;
+    save::nrbf::Document doc;
+    std::string error;
+    if (!save::nrbf::read(bytes.data(), bytes.size(), &doc, &error)) {
+        platform::log("bonus: %s: %s", kBonus, error.c_str());
+        return -1;
+    }
+    const save::nrbf::ClassDef* def = doc.class_of(doc.root);
+    const save::nrbf::Value* v = doc.member(doc.root, "lovePotionCount");
+    if (!def || def->name != "CheatData" || !v || v->kind != save::nrbf::Value::Kind::Prim) {
+        platform::log("bonus: %s isn't the Kickstarter bonus file", kBonus);
+        return -1;
+    }
+    platform::log("bonus: Kickstarter file, %d love potions (given with a new game)", static_cast<int>(v->i));
+    return static_cast<int>(v->i);
+}
+
+const char* SaveStore::girl_name(int id) const {
+    for (const Name& n : names_) {
+        if (n.girl && n.id == id) return n.name.c_str();
+    }
+    return "";
+}
+
+const char* SaveStore::location_name(int id) const {
+    for (const Name& n : names_) {
+        if (!n.girl && n.id == id) return n.name.c_str();
+    }
+    return "";
+}
+
+} // namespace nectar::core

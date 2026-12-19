@@ -1,0 +1,7 @@
+# Touch-ups on the depth model's map (photo pixels, 320 x 240 as the top
+# screen shows it). bump x y radius height: a rounded dome (a negative height
+# dents in); cap x0 y0 x1 y1 depth [soft]: nothing nearer than that depth.
+# Her chest, the bare side: a dome over its whole width.
+bump 72 150 40 0.22
+# Her chest, the side in the bra: a dome over the cup.
+bump 178 182 52 0.2

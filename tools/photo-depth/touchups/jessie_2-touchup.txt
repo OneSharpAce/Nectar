@@ -1,0 +1,6 @@
+# Touch-ups on the depth model's map (photo pixels, 320 x 240 as the top
+# screen shows it). bump x y radius height: a rounded dome (a negative height
+# dents in); oval x y rx ry height [angle]: the same stretched, turned angle
+# degrees clockwise; cap x0 y0 x1 y1 depth [soft]: nothing nearer than that.
+# The banana, standing out from her chest.
+oval 122 175 13 28 0.2 -20

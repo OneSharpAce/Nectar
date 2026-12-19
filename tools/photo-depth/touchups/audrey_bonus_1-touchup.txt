@@ -1,0 +1,14 @@
+# Touch-ups on the depth model's map (photo pixels, 320 x 240 as the top
+# screen shows it). bump x y radius height: a rounded dome (a negative height
+# dents in); oval x y rx ry height: the same stretched; cap x0 y0 x1 y1 depth
+# [soft]: nothing nearer than that depth.
+# Between her legs: a narrow, upright dent.
+oval 211 158 8 15 -0.09
+# The bed right of her dress, held at the bed's depth (the model joins it to
+# her dress).
+cap 298 190 320 240 0.45 8
+# The toy: its rounded head and its base.
+bump 287 181 11 0.18
+bump 305 182 9 0.1
+# The pill packet, rounded.
+bump 263 40 10 0.1

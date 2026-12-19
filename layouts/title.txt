@@ -1,0 +1,506 @@
+# Title screen. Places the PC's title prefab on the two 3DS screens.
+# Game space is the PC screen: 1200x900 units,
+# origin top-left, y down. Screens are 400x240 (top) and 320x240 (bottom)
+# logical pixels in both top-screen modes.
+
+# Top: the animated title, cropped to fill the 5:3 screen.
+view top    crop
+view bottom fit
+
+# Top framing: centered crop; the logo and the sunrise rays behind it lowered
+# 80 units (~27 px) so the logo isn't cut. The tokens (bell, heart, ...) stay
+# where the PC has them, apart from the nudges below.
+node TitleScreen/TitleScreenLogo     move=0,80
+node TitleScreen/TitleScreenSunrise  move=0,80
+
+# Icons at the PC position, some nudged for the cropped screen (game units;
+# 3 units = 1 px on the top screen, y down): Token2 up and left, Token6 down
+# and right (its bob just reaches the top edge), Token5 down, Token7 down and
+# left. Token2, 5 and 7 may drift up to ~4 px off the screen as they bob.
+node TitleScreen/TitleScreenTokens/TitleScreenToken2  move=-45,-80
+node TitleScreen/TitleScreenTokens/TitleScreenToken6  move=45,80
+node TitleScreen/TitleScreenTokens/TitleScreenToken5  move=0,30
+node TitleScreen/TitleScreenTokens/TitleScreenToken7  move=-30,15
+
+# Bottom: the prompt, then the save picker with
+# Credits / Gallery / Settings / Erase along the bottom.
+node TitleScreen/LoadScreen          screen=bottom
+node TitleScreen/TitleScreenPrompt   screen=bottom
+
+# Bottom backdrop: a gradient from the top background's own palette
+# (sampled: top band #fbb4ed, deeper tones #ee91dc) instead of the PC's
+# dimmed copy of the title art. No textures needed (Nectar's own).
+fill bottom #fbb4ed #ee91dc
+node TitleScreen/LoadScreen/LoadScreenBackground  hide
+node TitleScreen/LoadScreen/LoadScreenOverlay     hide
+
+# Prompt screen: before the save picker, the bottom shows a touch prompt in
+# the game's Exo ExtraBold, centered. It replaces the PC's click prompt art
+# and keeps the PC's pulse (alpha 0 -> 1 over 1 s, EaseInOutCubic, looping
+# back and forth; touching fades it out over 0.5 s). The title code runs it
+# in place of the PC's prompt and shows the load screen after (Nectar's own).
+node TitleScreen/TitleScreenPrompt   hide
+# The PC's load screen notes: the game's version upper left, the censorship
+# note upper right; the copyright lines stay hidden. They fade in with the
+# picker (the PC's 75%), a plum grey in place of the PC's white: a pink
+# vanishes on the picker's blurred art under its veil (Nectar's own).
+node TitleScreen/LoadScreen/LoadScreenNotes/LoadScreenNoteVersion  pos=4,3   anchor=0 scale=2.6 color=#4a3744
+node TitleScreen/LoadScreen/LoadScreenNotes/LoadScreenNoteCensor   pos=316,3 anchor=2 scale=2.6 color=#4a3744
+node TitleScreen/LoadScreen/LoadScreenNotes/LoadScreenNoteRights   drop
+# Behind the settings panel that slides over them (world z -44.6; the
+# panel is -45.3 and nearer), in front of the buttons (-44.1).
+node TitleScreen/LoadScreen/LoadScreenNotes  z=-2.0
+node TitleScreen/LoadScreen/LoadScreenNotes/LoadScreenNoteCopy     drop
+# The prompt's color: the PC prompt art's fill #ffe6f7 with a 1 px outline in its
+# glow color #531941 (8 copies of the text behind it, 1 px off each way;
+# they pulse and fade with the prompt).
+text TouchPrompt font_exo_extrabold_24px "TOUCH TO START" screen=bottom pos=160,120 scale=3.75 color=#ffe6f7
+text TouchOutline0 font_exo_extrabold_24px "TOUCH TO START" screen=bottom pos=159,120 scale=3.75 color=#531941b0 z=-49.9
+text TouchOutline1 font_exo_extrabold_24px "TOUCH TO START" screen=bottom pos=161,120 scale=3.75 color=#531941b0 z=-49.9
+text TouchOutline2 font_exo_extrabold_24px "TOUCH TO START" screen=bottom pos=160,119 scale=3.75 color=#531941b0 z=-49.9
+text TouchOutline3 font_exo_extrabold_24px "TOUCH TO START" screen=bottom pos=160,121 scale=3.75 color=#531941b0 z=-49.9
+text TouchOutline4 font_exo_extrabold_24px "TOUCH TO START" screen=bottom pos=159,119 scale=3.75 color=#531941b0 z=-49.9
+text TouchOutline5 font_exo_extrabold_24px "TOUCH TO START" screen=bottom pos=161,119 scale=3.75 color=#531941b0 z=-49.9
+text TouchOutline6 font_exo_extrabold_24px "TOUCH TO START" screen=bottom pos=159,121 scale=3.75 color=#531941b0 z=-49.9
+text TouchOutline7 font_exo_extrabold_24px "TOUCH TO START" screen=bottom pos=161,121 scale=3.75 color=#531941b0 z=-49.9
+
+# Behind the prompt: the top's background, its sunrise rays
+# (spinning like the top's, centered on the prompt), and its 8 icons at the
+# top screen's places pulled toward the middle (top px: x = 160 + (x - 200)
+# * 0.8, y as on top), at the top's size, bobbing as there. `shared`: drawn
+# with the top screen's textures, so they cost no texture memory. The title
+# code shows them with the prompt and fades them when it's touched (the
+# picker keeps the plain gradient). PromptIcon<k> copies TitleScreenToken<k>.
+sprite PromptBackground TitleScreenSpriteCollection:titlescreen_background screen=bottom pos=0,0     z=-6.6  shared
+sprite PromptRays       TitleScreenSpriteCollection:titlescreen_sunrise    screen=bottom pos=160,120 scale=1.25 z=-10.8 shared
+sprite PromptIcon0 TitleScreenSpriteCollection:titlescreen_heart      screen=bottom pos=80.3,150.0  scale=1.25 z=-27.4 shared
+sprite PromptIcon1 TitleScreenSpriteCollection:titlescreen_sentiment  screen=bottom pos=210.4,178.7 scale=1.25 z=-27.4 shared
+sprite PromptIcon2 TitleScreenSpriteCollection:titlescreen_flirtation screen=bottom pos=47.7,198.0  scale=1.25 z=-27.4 shared
+sprite PromptIcon3 TitleScreenSpriteCollection:titlescreen_romance    screen=bottom pos=252.0,128.0 scale=1.25 z=-27.4 shared
+sprite PromptIcon4 TitleScreenSpriteCollection:titlescreen_sexuality  screen=bottom pos=0.8,80.7    scale=1.25 z=-27.4 shared
+sprite PromptIcon5 TitleScreenSpriteCollection:titlescreen_broken     screen=bottom pos=273.9,200.7 scale=1.25 z=-27.4 shared
+sprite PromptIcon6 TitleScreenSpriteCollection:titlescreen_joy        screen=bottom pos=34.7,6.0    scale=1.25 z=-27.4 shared
+sprite PromptIcon7 TitleScreenSpriteCollection:titlescreen_talent     screen=bottom pos=248.0,1.7   scale=1.25 z=-27.4 shared
+
+# Behind the save picker: the same art, still moving, softened (the PC
+# shows a blurred picture of its title instead). The title code crossfades
+# to these copies, blurred 1 px by the converter (the rays are soft
+# already: kept), and fades in a plum veil at 25%, over the PC's 0.5 s;
+# back on B (Nectar's own).
+sprite PromptBackgroundBlur TitleScreenSpriteCollection:titlescreen_background screen=bottom pos=0,0 z=-6.65 blur=1
+sprite PromptIconBlur0 TitleScreenSpriteCollection:titlescreen_heart      screen=bottom pos=80.3,150.0  scale=1.25 z=-27.45 blur=1
+sprite PromptIconBlur1 TitleScreenSpriteCollection:titlescreen_sentiment  screen=bottom pos=210.4,178.7 scale=1.25 z=-27.45 blur=1
+sprite PromptIconBlur2 TitleScreenSpriteCollection:titlescreen_flirtation screen=bottom pos=47.7,198.0  scale=1.25 z=-27.45 blur=1
+sprite PromptIconBlur3 TitleScreenSpriteCollection:titlescreen_romance    screen=bottom pos=252.0,128.0 scale=1.25 z=-27.45 blur=1
+sprite PromptIconBlur4 TitleScreenSpriteCollection:titlescreen_sexuality  screen=bottom pos=0.8,80.7    scale=1.25 z=-27.45 blur=1
+sprite PromptIconBlur5 TitleScreenSpriteCollection:titlescreen_broken     screen=bottom pos=273.9,200.7 scale=1.25 z=-27.45 blur=1
+sprite PromptIconBlur6 TitleScreenSpriteCollection:titlescreen_joy        screen=bottom pos=34.7,6.0    scale=1.25 z=-27.45 blur=1
+sprite PromptIconBlur7 TitleScreenSpriteCollection:titlescreen_talent     screen=bottom pos=248.0,1.7   scale=1.25 z=-27.45 blur=1
+# The veil: the top's white flash (solid), tinted; its strength is the code's.
+sprite PickerVeil TitleScreenSpriteCollection:titlescreen_flash screen=bottom pos=0,0 z=-30 color=#5a3250 shared
+
+# ---- Save picker: one slot at a time (Nectar's own) ------------------------
+# The slot card (454x232 units, origin at its top-center) scaled to ~242x124 px,
+# its slot title at the top center. The arrows cycle through the 4
+# save files in this place (the title code); the layout shows file 1.
+node TitleScreen/LoadScreen/SaveFileContainer/SaveFile0  pos=160,44 scale=2.0
+node TitleScreen/LoadScreen/SaveFileContainer/SaveFile1  hide
+node TitleScreen/LoadScreen/SaveFileContainer/SaveFile2  hide
+node TitleScreen/LoadScreen/SaveFileContainer/SaveFile3  hide
+
+# The arrows, in the margins either side.
+# z: in front of the card and the buttons, behind the settings panel that
+# slides over them (world z about -44.5; the panel is -45.3 and nearer).
+# The gallery buttons' arrows without their square (layout `inner`), 27 px,
+# a fill and a 1 px border (copies 1 px off each way, children of the arrow so
+# they slide and fade with it; scale=1: a child takes the arrow's 2.8). The
+# colours follow one rule against what's behind them: the fill 34 points
+# lighter, the border 12 points darker, both at 32% saturation, only the hue
+# differing (the save picker's plum #5a3250: fill #b97cbb, border #321a32;
+# Settings' blue #507993: fill #b8cddb, border #395a6f).
+sprite SlotArrowLeft UISpriteCollection:ui_photos_back_button screen=bottom pos=19,106 scale=2.8 color=#b97cbb inner z=-41.7
+sprite SlotArrowLeftEdge0 UISpriteCollection:ui_photos_back_button screen=bottom pos=18,105 scale=1 color=#321a32 inner parent=TitleScreen/SlotArrowLeft z=0.01
+sprite SlotArrowLeftEdge1 UISpriteCollection:ui_photos_back_button screen=bottom pos=18,106 scale=1 color=#321a32 inner parent=TitleScreen/SlotArrowLeft z=0.01
+sprite SlotArrowLeftEdge2 UISpriteCollection:ui_photos_back_button screen=bottom pos=18,107 scale=1 color=#321a32 inner parent=TitleScreen/SlotArrowLeft z=0.01
+sprite SlotArrowLeftEdge3 UISpriteCollection:ui_photos_back_button screen=bottom pos=19,105 scale=1 color=#321a32 inner parent=TitleScreen/SlotArrowLeft z=0.01
+sprite SlotArrowLeftEdge4 UISpriteCollection:ui_photos_back_button screen=bottom pos=19,107 scale=1 color=#321a32 inner parent=TitleScreen/SlotArrowLeft z=0.01
+sprite SlotArrowLeftEdge5 UISpriteCollection:ui_photos_back_button screen=bottom pos=20,105 scale=1 color=#321a32 inner parent=TitleScreen/SlotArrowLeft z=0.01
+sprite SlotArrowLeftEdge6 UISpriteCollection:ui_photos_back_button screen=bottom pos=20,106 scale=1 color=#321a32 inner parent=TitleScreen/SlotArrowLeft z=0.01
+sprite SlotArrowLeftEdge7 UISpriteCollection:ui_photos_back_button screen=bottom pos=20,107 scale=1 color=#321a32 inner parent=TitleScreen/SlotArrowLeft z=0.01
+sprite SlotArrowRight UISpriteCollection:ui_photos_forward_button screen=bottom pos=301,106 scale=2.8 color=#b97cbb inner z=-41.7
+sprite SlotArrowRightEdge0 UISpriteCollection:ui_photos_forward_button screen=bottom pos=300,105 scale=1 color=#321a32 inner parent=TitleScreen/SlotArrowRight z=0.01
+sprite SlotArrowRightEdge1 UISpriteCollection:ui_photos_forward_button screen=bottom pos=300,106 scale=1 color=#321a32 inner parent=TitleScreen/SlotArrowRight z=0.01
+sprite SlotArrowRightEdge2 UISpriteCollection:ui_photos_forward_button screen=bottom pos=300,107 scale=1 color=#321a32 inner parent=TitleScreen/SlotArrowRight z=0.01
+sprite SlotArrowRightEdge3 UISpriteCollection:ui_photos_forward_button screen=bottom pos=301,105 scale=1 color=#321a32 inner parent=TitleScreen/SlotArrowRight z=0.01
+sprite SlotArrowRightEdge4 UISpriteCollection:ui_photos_forward_button screen=bottom pos=301,107 scale=1 color=#321a32 inner parent=TitleScreen/SlotArrowRight z=0.01
+sprite SlotArrowRightEdge5 UISpriteCollection:ui_photos_forward_button screen=bottom pos=302,105 scale=1 color=#321a32 inner parent=TitleScreen/SlotArrowRight z=0.01
+sprite SlotArrowRightEdge6 UISpriteCollection:ui_photos_forward_button screen=bottom pos=302,106 scale=1 color=#321a32 inner parent=TitleScreen/SlotArrowRight z=0.01
+sprite SlotArrowRightEdge7 UISpriteCollection:ui_photos_forward_button screen=bottom pos=302,107 scale=1 color=#321a32 inner parent=TitleScreen/SlotArrowRight z=0.01
+
+# Credits / Gallery / Settings / Erase (Cancel in erase mode) across the bottom:
+# the row (692 units) scaled to fill the width, buttons ~76x24 px.
+node TitleScreen/LoadScreen/LoadScreenButtonContainer    pos=121.5,224 scale=1.66
+
+# ---- Settings ---------------------------------------------------------------
+# The settings panel's gear background fills the bottom screen, Close at the
+# bottom center. Inside it the phone's Settings app (the converter attaches
+# prefabs/ui/uicellapps/settingscellapp to LoadScreenSettingsContainer, as
+# the PC does at runtime), two frames a page (SettingsApp): Volume Control,
+# Voice Over, Screen View (the PC's window size frame, with 800px / 400px;
+# hidden on the original 2DS), Particle Limit, and Nectar's own frames drawn
+# on the Screen View and Particle Limit frames. There's no Sharpness frame:
+# the art is always converted Crisp. Game code hides the panel until
+# Settings is pressed, then slides it down from the top.
+node TitleScreen/LoadScreen/LoadScreenOverlay  hide
+node TitleScreen/LoadScreen/LoadScreenSettings  pos=160,0 scale=2.0
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsClose  pos=160,222
+
+# The frames slide as the Inventory's pages: drawn only inside
+# the panel's border (px 14..306 across; the app is at 20.27,-3.2 px, 0.533 px
+# a unit).
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp  clip=-11.75,0,547.5,456
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsArrows  hide
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsToggle  hide
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsPanelsContainer/SettingsPanelGender  hide
+
+# Frames: 243x181 units, origin top-center, about 168x125 px (scale 1.3
+# under the panel's 2.0); SettingsApp sets a page's two side by side at
+# scale 1.
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsPanelsContainer/SettingsPanelVolume      pos=160,45 scale=1.3
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsPanelsContainer/SettingsPanelVoice       pos=160,45 scale=1.3
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsPanelsContainer/SettingsPanelDifficulty  pos=160,45 scale=1.3
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsPanelsContainer/SettingsPanelScreen      pos=160,45 scale=1.3
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsPanelsContainer/SettingsPanelLimit       pos=160,45 scale=1.3
+# The meters belong to the app, not their frames: placed over them.
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsMeterMusic  pos=160,106    scale=1.3
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsMeterSound  pos=160,147.6  scale=1.3
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsMeterVoice  pos=160.7,92.1 scale=1.3
+# A lit tick (the PC's settings meter switches its ticks by name).
+swap SettingsMeterTick0 cell_app_settings_meter_on
+swap SettingsMeterTick1 cell_app_settings_meter_on
+swap SettingsMeterTick2 cell_app_settings_meter_on
+swap SettingsMeterTick3 cell_app_settings_meter_on
+swap SettingsMeterTick4 cell_app_settings_meter_on
+swap SettingsMeterTick5 cell_app_settings_meter_on
+swap SettingsMeterTick6 cell_app_settings_meter_on
+swap SettingsMeterTick7 cell_app_settings_meter_on
+swap SettingsMeterTick8 cell_app_settings_meter_on
+swap SettingsMeterTick9 cell_app_settings_meter_on
+
+# Option labels: the PC sets them at runtime (each switch's label).
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsPanelsContainer/SettingsPanelVoice/SettingsPanelSwitches/SettingsPanelSwitch0/SettingsPanelSwitchLabel  text="Full Voice"
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsPanelsContainer/SettingsPanelVoice/SettingsPanelSwitches/SettingsPanelSwitch1/SettingsPanelSwitchLabel  text="Boops"
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsPanelsContainer/SettingsPanelLimit/SettingsPanelSwitches/SettingsPanelSwitch0/SettingsPanelSwitchLabel  text="High"
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsPanelsContainer/SettingsPanelLimit/SettingsPanelSwitches/SettingsPanelSwitch1/SettingsPanelSwitchLabel  text="Medium"
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsPanelsContainer/SettingsPanelLimit/SettingsPanelSwitches/SettingsPanelSwitch2/SettingsPanelSwitchLabel  text="Low"
+# The Difficulty frame is hidden, as the PC has it on the title. Screen
+# View's labels are Nectar's own.
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsPanelsContainer/SettingsPanelDifficulty  hide
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsPanelsContainer/SettingsPanelScreen/SettingsPanelSwitches/SettingsPanelSwitch0/SettingsPanelSwitchLabel  text="800px"
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsPanelsContainer/SettingsPanelScreen/SettingsPanelSwitches/SettingsPanelSwitch1/SettingsPanelSwitchLabel  text="400px"
+# Two options centered in the three-row box: down half a row (rows are 40
+# units apart). Every frame drawn on this one shares the move (Nectar's own).
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsPanelsContainer/SettingsPanelScreen/SettingsPanelSwitches  move=0,20
+# The app's second copy (the converter attaches it inside the app), placed
+# the same: the page's right frame (SettingsApp).
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsArrows  hide
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsToggle  hide
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelGender  hide
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelVolume      pos=160,45 scale=1.3
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelVoice       pos=160,45 scale=1.3
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelDifficulty  pos=160,45 scale=1.3
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelScreen      pos=160,45 scale=1.3
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelLimit       pos=160,45 scale=1.3
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsMeterMusic  pos=160,106    scale=1.3
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsMeterSound  pos=160,147.6  scale=1.3
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsMeterVoice  pos=160.7,92.1 scale=1.3
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelVoice/SettingsPanelSwitches/SettingsPanelSwitch0/SettingsPanelSwitchLabel  text="Full Voice"
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelVoice/SettingsPanelSwitches/SettingsPanelSwitch1/SettingsPanelSwitchLabel  text="Boops"
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelLimit/SettingsPanelSwitches/SettingsPanelSwitch0/SettingsPanelSwitchLabel  text="High"
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelLimit/SettingsPanelSwitches/SettingsPanelSwitch1/SettingsPanelSwitchLabel  text="Medium"
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelLimit/SettingsPanelSwitches/SettingsPanelSwitch2/SettingsPanelSwitchLabel  text="Low"
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelDifficulty  hide
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelScreen/SettingsPanelSwitches/SettingsPanelSwitch0/SettingsPanelSwitchLabel  text="800px"
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelScreen/SettingsPanelSwitches/SettingsPanelSwitch1/SettingsPanelSwitchLabel  text="400px"
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelScreen/SettingsPanelSwitches  move=0,20
+# The app's third and fourth copies (the page beside's two frames, shown
+# while the frames slide; SettingsApp): the copy's lines a level and two
+# deeper.
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsArrows  hide
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsToggle  hide
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelGender  hide
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelVolume      pos=160,45 scale=1.3
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelVoice       pos=160,45 scale=1.3
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelDifficulty  pos=160,45 scale=1.3
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelScreen      pos=160,45 scale=1.3
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelLimit       pos=160,45 scale=1.3
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsMeterMusic  pos=160,106    scale=1.3
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsMeterSound  pos=160,147.6  scale=1.3
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsMeterVoice  pos=160.7,92.1 scale=1.3
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelVoice/SettingsPanelSwitches/SettingsPanelSwitch0/SettingsPanelSwitchLabel  text="Full Voice"
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelVoice/SettingsPanelSwitches/SettingsPanelSwitch1/SettingsPanelSwitchLabel  text="Boops"
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelLimit/SettingsPanelSwitches/SettingsPanelSwitch0/SettingsPanelSwitchLabel  text="High"
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelLimit/SettingsPanelSwitches/SettingsPanelSwitch1/SettingsPanelSwitchLabel  text="Medium"
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelLimit/SettingsPanelSwitches/SettingsPanelSwitch2/SettingsPanelSwitchLabel  text="Low"
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelDifficulty  hide
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelScreen/SettingsPanelSwitches/SettingsPanelSwitch0/SettingsPanelSwitchLabel  text="800px"
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelScreen/SettingsPanelSwitches/SettingsPanelSwitch1/SettingsPanelSwitchLabel  text="400px"
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelScreen/SettingsPanelSwitches  move=0,20
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsArrows  hide
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsToggle  hide
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelGender  hide
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelVolume      pos=160,45 scale=1.3
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelVoice       pos=160,45 scale=1.3
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelDifficulty  pos=160,45 scale=1.3
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelScreen      pos=160,45 scale=1.3
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelLimit       pos=160,45 scale=1.3
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsMeterMusic  pos=160,106    scale=1.3
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsMeterSound  pos=160,147.6  scale=1.3
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsMeterVoice  pos=160.7,92.1 scale=1.3
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelVoice/SettingsPanelSwitches/SettingsPanelSwitch0/SettingsPanelSwitchLabel  text="Full Voice"
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelVoice/SettingsPanelSwitches/SettingsPanelSwitch1/SettingsPanelSwitchLabel  text="Boops"
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelLimit/SettingsPanelSwitches/SettingsPanelSwitch0/SettingsPanelSwitchLabel  text="High"
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelLimit/SettingsPanelSwitches/SettingsPanelSwitch1/SettingsPanelSwitchLabel  text="Medium"
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelLimit/SettingsPanelSwitches/SettingsPanelSwitch2/SettingsPanelSwitchLabel  text="Low"
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelDifficulty  hide
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelScreen/SettingsPanelSwitches/SettingsPanelSwitch0/SettingsPanelSwitchLabel  text="800px"
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelScreen/SettingsPanelSwitches/SettingsPanelSwitch1/SettingsPanelSwitchLabel  text="400px"
+node TitleScreen/LoadScreen/LoadScreenSettings/LoadScreenSettingsContainer/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsCellApp/SettingsPanelsContainer/SettingsPanelScreen/SettingsPanelSwitches  move=0,20
+
+# The Settings arrows: as the save picker's (the rule above), against the
+# panel's blue. Moved in to clear the gear border and the frame. Game code
+# slides them with the panel.
+sprite SettingsArrowLeft UISpriteCollection:ui_photos_back_button screen=bottom pos=37,107 scale=2.8 color=#b8cddb inner
+sprite SettingsArrowLeftEdge0 UISpriteCollection:ui_photos_back_button screen=bottom pos=36,106 scale=1 color=#395a6f inner parent=TitleScreen/SettingsArrowLeft z=0.01
+sprite SettingsArrowLeftEdge1 UISpriteCollection:ui_photos_back_button screen=bottom pos=36,107 scale=1 color=#395a6f inner parent=TitleScreen/SettingsArrowLeft z=0.01
+sprite SettingsArrowLeftEdge2 UISpriteCollection:ui_photos_back_button screen=bottom pos=36,108 scale=1 color=#395a6f inner parent=TitleScreen/SettingsArrowLeft z=0.01
+sprite SettingsArrowLeftEdge3 UISpriteCollection:ui_photos_back_button screen=bottom pos=37,106 scale=1 color=#395a6f inner parent=TitleScreen/SettingsArrowLeft z=0.01
+sprite SettingsArrowLeftEdge4 UISpriteCollection:ui_photos_back_button screen=bottom pos=37,108 scale=1 color=#395a6f inner parent=TitleScreen/SettingsArrowLeft z=0.01
+sprite SettingsArrowLeftEdge5 UISpriteCollection:ui_photos_back_button screen=bottom pos=38,106 scale=1 color=#395a6f inner parent=TitleScreen/SettingsArrowLeft z=0.01
+sprite SettingsArrowLeftEdge6 UISpriteCollection:ui_photos_back_button screen=bottom pos=38,107 scale=1 color=#395a6f inner parent=TitleScreen/SettingsArrowLeft z=0.01
+sprite SettingsArrowLeftEdge7 UISpriteCollection:ui_photos_back_button screen=bottom pos=38,108 scale=1 color=#395a6f inner parent=TitleScreen/SettingsArrowLeft z=0.01
+sprite SettingsArrowRight UISpriteCollection:ui_photos_forward_button screen=bottom pos=283,107 scale=2.8 color=#b8cddb inner
+sprite SettingsArrowRightEdge0 UISpriteCollection:ui_photos_forward_button screen=bottom pos=282,106 scale=1 color=#395a6f inner parent=TitleScreen/SettingsArrowRight z=0.01
+sprite SettingsArrowRightEdge1 UISpriteCollection:ui_photos_forward_button screen=bottom pos=282,107 scale=1 color=#395a6f inner parent=TitleScreen/SettingsArrowRight z=0.01
+sprite SettingsArrowRightEdge2 UISpriteCollection:ui_photos_forward_button screen=bottom pos=282,108 scale=1 color=#395a6f inner parent=TitleScreen/SettingsArrowRight z=0.01
+sprite SettingsArrowRightEdge3 UISpriteCollection:ui_photos_forward_button screen=bottom pos=283,106 scale=1 color=#395a6f inner parent=TitleScreen/SettingsArrowRight z=0.01
+sprite SettingsArrowRightEdge4 UISpriteCollection:ui_photos_forward_button screen=bottom pos=283,108 scale=1 color=#395a6f inner parent=TitleScreen/SettingsArrowRight z=0.01
+sprite SettingsArrowRightEdge5 UISpriteCollection:ui_photos_forward_button screen=bottom pos=284,106 scale=1 color=#395a6f inner parent=TitleScreen/SettingsArrowRight z=0.01
+sprite SettingsArrowRightEdge6 UISpriteCollection:ui_photos_forward_button screen=bottom pos=284,107 scale=1 color=#395a6f inner parent=TitleScreen/SettingsArrowRight z=0.01
+sprite SettingsArrowRightEdge7 UISpriteCollection:ui_photos_forward_button screen=bottom pos=284,108 scale=1 color=#395a6f inner parent=TitleScreen/SettingsArrowRight z=0.01
+# Under Screen View, which applies as soon as an option is pressed (the
+# title reloads its art; a few seconds' pause), and under the hidden Nude
+# Mod frame.
+text SettingsReloadNote font_exo_demibold_16px "Changing this may freeze the game for a moment" screen=bottom pos=160,191 scale=2.4 anchor=4 color=#d8e4ec
+# The page dots: one a page of reachable frames, the shown one lit; a tap
+# or a drag along them changes page (SettingsApp places them; Nectar's own).
+sprite SettingsDotOn0 UICellPhoneSpriteCollection:cell_app_settings_style_button_selected parent=TitleScreen/LoadScreen/LoadScreenSettings crop=183,8,17,18 lightkey=150,190 tint=#5fb6dc,#8ad4f2 scale=1.0 pos=160,174 z=-1
+sprite SettingsDotOff0 UICellPhoneSpriteCollection:cell_app_settings_style_button_selected parent=TitleScreen/LoadScreen/LoadScreenSettings crop=183,8,17,18 lightkey=150,190 tint=#1f4a5e,#2d6680 scale=1.0 pos=160,174 z=-1
+sprite SettingsDotOn1 UICellPhoneSpriteCollection:cell_app_settings_style_button_selected parent=TitleScreen/LoadScreen/LoadScreenSettings crop=183,8,17,18 lightkey=150,190 tint=#5fb6dc,#8ad4f2 scale=1.0 pos=160,174 z=-1
+sprite SettingsDotOff1 UICellPhoneSpriteCollection:cell_app_settings_style_button_selected parent=TitleScreen/LoadScreen/LoadScreenSettings crop=183,8,17,18 lightkey=150,190 tint=#1f4a5e,#2d6680 scale=1.0 pos=160,174 z=-1
+sprite SettingsDotOn2 UICellPhoneSpriteCollection:cell_app_settings_style_button_selected parent=TitleScreen/LoadScreen/LoadScreenSettings crop=183,8,17,18 lightkey=150,190 tint=#5fb6dc,#8ad4f2 scale=1.0 pos=160,174 z=-1
+sprite SettingsDotOff2 UICellPhoneSpriteCollection:cell_app_settings_style_button_selected parent=TitleScreen/LoadScreen/LoadScreenSettings crop=183,8,17,18 lightkey=150,190 tint=#1f4a5e,#2d6680 scale=1.0 pos=160,174 z=-1
+sprite SettingsDotOn3 UICellPhoneSpriteCollection:cell_app_settings_style_button_selected parent=TitleScreen/LoadScreen/LoadScreenSettings crop=183,8,17,18 lightkey=150,190 tint=#5fb6dc,#8ad4f2 scale=1.0 pos=160,174 z=-1
+sprite SettingsDotOff3 UICellPhoneSpriteCollection:cell_app_settings_style_button_selected parent=TitleScreen/LoadScreen/LoadScreenSettings crop=183,8,17,18 lightkey=150,190 tint=#1f4a5e,#2d6680 scale=1.0 pos=160,174 z=-1
+sprite SettingsDotOn4 UICellPhoneSpriteCollection:cell_app_settings_style_button_selected parent=TitleScreen/LoadScreen/LoadScreenSettings crop=183,8,17,18 lightkey=150,190 tint=#5fb6dc,#8ad4f2 scale=1.0 pos=160,174 z=-1
+sprite SettingsDotOff4 UICellPhoneSpriteCollection:cell_app_settings_style_button_selected parent=TitleScreen/LoadScreen/LoadScreenSettings crop=183,8,17,18 lightkey=150,190 tint=#1f4a5e,#2d6680 scale=1.0 pos=160,174 z=-1
+sprite SettingsDotOn5 UICellPhoneSpriteCollection:cell_app_settings_style_button_selected parent=TitleScreen/LoadScreen/LoadScreenSettings crop=183,8,17,18 lightkey=150,190 tint=#5fb6dc,#8ad4f2 scale=1.0 pos=160,174 z=-1
+sprite SettingsDotOff5 UICellPhoneSpriteCollection:cell_app_settings_style_button_selected parent=TitleScreen/LoadScreen/LoadScreenSettings crop=183,8,17,18 lightkey=150,190 tint=#1f4a5e,#2d6680 scale=1.0 pos=160,174 z=-1
+sprite SettingsDotOn6 UICellPhoneSpriteCollection:cell_app_settings_style_button_selected parent=TitleScreen/LoadScreen/LoadScreenSettings crop=183,8,17,18 lightkey=150,190 tint=#5fb6dc,#8ad4f2 scale=1.0 pos=160,174 z=-1
+sprite SettingsDotOff6 UICellPhoneSpriteCollection:cell_app_settings_style_button_selected parent=TitleScreen/LoadScreen/LoadScreenSettings crop=183,8,17,18 lightkey=150,190 tint=#1f4a5e,#2d6680 scale=1.0 pos=160,174 z=-1
+sprite SettingsDotOn7 UICellPhoneSpriteCollection:cell_app_settings_style_button_selected parent=TitleScreen/LoadScreen/LoadScreenSettings crop=183,8,17,18 lightkey=150,190 tint=#5fb6dc,#8ad4f2 scale=1.0 pos=160,174 z=-1
+sprite SettingsDotOff7 UICellPhoneSpriteCollection:cell_app_settings_style_button_selected parent=TitleScreen/LoadScreen/LoadScreenSettings crop=183,8,17,18 lightkey=150,190 tint=#1f4a5e,#2d6680 scale=1.0 pos=160,174 z=-1
+sprite SettingsDotOn8 UICellPhoneSpriteCollection:cell_app_settings_style_button_selected parent=TitleScreen/LoadScreen/LoadScreenSettings crop=183,8,17,18 lightkey=150,190 tint=#5fb6dc,#8ad4f2 scale=1.0 pos=160,174 z=-1
+sprite SettingsDotOff8 UICellPhoneSpriteCollection:cell_app_settings_style_button_selected parent=TitleScreen/LoadScreen/LoadScreenSettings crop=183,8,17,18 lightkey=150,190 tint=#1f4a5e,#2d6680 scale=1.0 pos=160,174 z=-1
+sprite SettingsDotOn9 UICellPhoneSpriteCollection:cell_app_settings_style_button_selected parent=TitleScreen/LoadScreen/LoadScreenSettings crop=183,8,17,18 lightkey=150,190 tint=#5fb6dc,#8ad4f2 scale=1.0 pos=160,174 z=-1
+sprite SettingsDotOff9 UICellPhoneSpriteCollection:cell_app_settings_style_button_selected parent=TitleScreen/LoadScreen/LoadScreenSettings crop=183,8,17,18 lightkey=150,190 tint=#1f4a5e,#2d6680 scale=1.0 pos=160,174 z=-1
+sprite SettingsDotOn10 UICellPhoneSpriteCollection:cell_app_settings_style_button_selected parent=TitleScreen/LoadScreen/LoadScreenSettings crop=183,8,17,18 lightkey=150,190 tint=#5fb6dc,#8ad4f2 scale=1.0 pos=160,174 z=-1
+sprite SettingsDotOff10 UICellPhoneSpriteCollection:cell_app_settings_style_button_selected parent=TitleScreen/LoadScreen/LoadScreenSettings crop=183,8,17,18 lightkey=150,190 tint=#1f4a5e,#2d6680 scale=1.0 pos=160,174 z=-1
+sprite SettingsDotOn11 UICellPhoneSpriteCollection:cell_app_settings_style_button_selected parent=TitleScreen/LoadScreen/LoadScreenSettings crop=183,8,17,18 lightkey=150,190 tint=#5fb6dc,#8ad4f2 scale=1.0 pos=160,174 z=-1
+sprite SettingsDotOff11 UICellPhoneSpriteCollection:cell_app_settings_style_button_selected parent=TitleScreen/LoadScreen/LoadScreenSettings crop=183,8,17,18 lightkey=150,190 tint=#1f4a5e,#2d6680 scale=1.0 pos=160,174 z=-1
+sprite SettingsDotOn12 UICellPhoneSpriteCollection:cell_app_settings_style_button_selected parent=TitleScreen/LoadScreen/LoadScreenSettings crop=183,8,17,18 lightkey=150,190 tint=#5fb6dc,#8ad4f2 scale=1.0 pos=160,174 z=-1
+sprite SettingsDotOff12 UICellPhoneSpriteCollection:cell_app_settings_style_button_selected parent=TitleScreen/LoadScreen/LoadScreenSettings crop=183,8,17,18 lightkey=150,190 tint=#1f4a5e,#2d6680 scale=1.0 pos=160,174 z=-1
+sprite SettingsDotOn13 UICellPhoneSpriteCollection:cell_app_settings_style_button_selected parent=TitleScreen/LoadScreen/LoadScreenSettings crop=183,8,17,18 lightkey=150,190 tint=#5fb6dc,#8ad4f2 scale=1.0 pos=160,174 z=-1
+sprite SettingsDotOff13 UICellPhoneSpriteCollection:cell_app_settings_style_button_selected parent=TitleScreen/LoadScreen/LoadScreenSettings crop=183,8,17,18 lightkey=150,190 tint=#1f4a5e,#2d6680 scale=1.0 pos=160,174 z=-1
+sprite SettingsDotOn14 UICellPhoneSpriteCollection:cell_app_settings_style_button_selected parent=TitleScreen/LoadScreen/LoadScreenSettings crop=183,8,17,18 lightkey=150,190 tint=#5fb6dc,#8ad4f2 scale=1.0 pos=160,174 z=-1
+sprite SettingsDotOff14 UICellPhoneSpriteCollection:cell_app_settings_style_button_selected parent=TitleScreen/LoadScreen/LoadScreenSettings crop=183,8,17,18 lightkey=150,190 tint=#1f4a5e,#2d6680 scale=1.0 pos=160,174 z=-1
+
+# Click effects: the
+# particle pool for the buttons' QuickGlimer bursts and the cursor ripple
+# (core/particles.h). Game code hides them at load and places each particle;
+# scale 1.6 is the largest a particle is drawn at (its texture's size).
+sprite FX_particle_glimer_1_0 ParticleSpriteCollection:particle_glimer_1 screen=bottom pos=160,120 scale=1.6 z=-60
+sprite FX_particle_glimer_2_0 ParticleSpriteCollection:particle_glimer_2 screen=bottom pos=160,120 scale=1.6 z=-60
+sprite FX_particle_glimer_3_0 ParticleSpriteCollection:particle_glimer_3 screen=bottom pos=160,120 scale=1.6 z=-60
+sprite FX_particle_glimer_1_1 ParticleSpriteCollection:particle_glimer_1 screen=bottom pos=160,120 scale=1.6 z=-60
+sprite FX_particle_glimer_2_1 ParticleSpriteCollection:particle_glimer_2 screen=bottom pos=160,120 scale=1.6 z=-60
+sprite FX_particle_glimer_3_1 ParticleSpriteCollection:particle_glimer_3 screen=bottom pos=160,120 scale=1.6 z=-60
+sprite FX_particle_glimer_1_2 ParticleSpriteCollection:particle_glimer_1 screen=bottom pos=160,120 scale=1.6 z=-60
+sprite FX_particle_glimer_2_2 ParticleSpriteCollection:particle_glimer_2 screen=bottom pos=160,120 scale=1.6 z=-60
+sprite FX_particle_glimer_3_2 ParticleSpriteCollection:particle_glimer_3 screen=bottom pos=160,120 scale=1.6 z=-60
+sprite FX_particle_glimer_1_3 ParticleSpriteCollection:particle_glimer_1 screen=bottom pos=160,120 scale=1.6 z=-60
+sprite FX_particle_glimer_2_3 ParticleSpriteCollection:particle_glimer_2 screen=bottom pos=160,120 scale=1.6 z=-60
+sprite FX_particle_glimer_3_3 ParticleSpriteCollection:particle_glimer_3 screen=bottom pos=160,120 scale=1.6 z=-60
+sprite FX_particle_glimer_1_4 ParticleSpriteCollection:particle_glimer_1 screen=bottom pos=160,120 scale=1.6 z=-60
+sprite FX_particle_glimer_2_4 ParticleSpriteCollection:particle_glimer_2 screen=bottom pos=160,120 scale=1.6 z=-60
+sprite FX_particle_glimer_3_4 ParticleSpriteCollection:particle_glimer_3 screen=bottom pos=160,120 scale=1.6 z=-60
+sprite FX_particle_glimer_1_5 ParticleSpriteCollection:particle_glimer_1 screen=bottom pos=160,120 scale=1.6 z=-60
+sprite FX_particle_glimer_2_5 ParticleSpriteCollection:particle_glimer_2 screen=bottom pos=160,120 scale=1.6 z=-60
+sprite FX_particle_glimer_3_5 ParticleSpriteCollection:particle_glimer_3 screen=bottom pos=160,120 scale=1.6 z=-60
+sprite FX_particle_glimer_1_6 ParticleSpriteCollection:particle_glimer_1 screen=bottom pos=160,120 scale=1.6 z=-60
+sprite FX_particle_glimer_2_6 ParticleSpriteCollection:particle_glimer_2 screen=bottom pos=160,120 scale=1.6 z=-60
+sprite FX_particle_glimer_3_6 ParticleSpriteCollection:particle_glimer_3 screen=bottom pos=160,120 scale=1.6 z=-60
+sprite FX_particle_glimer_1_7 ParticleSpriteCollection:particle_glimer_1 screen=bottom pos=160,120 scale=1.6 z=-60
+sprite FX_particle_glimer_2_7 ParticleSpriteCollection:particle_glimer_2 screen=bottom pos=160,120 scale=1.6 z=-60
+sprite FX_particle_glimer_3_7 ParticleSpriteCollection:particle_glimer_3 screen=bottom pos=160,120 scale=1.6 z=-60
+sprite FX_particle_glimer_1_8 ParticleSpriteCollection:particle_glimer_1 screen=bottom pos=160,120 scale=1.6 z=-60
+sprite FX_particle_glimer_2_8 ParticleSpriteCollection:particle_glimer_2 screen=bottom pos=160,120 scale=1.6 z=-60
+sprite FX_particle_glimer_3_8 ParticleSpriteCollection:particle_glimer_3 screen=bottom pos=160,120 scale=1.6 z=-60
+sprite FX_particle_glimer_1_9 ParticleSpriteCollection:particle_glimer_1 screen=bottom pos=160,120 scale=1.6 z=-60
+sprite FX_particle_glimer_2_9 ParticleSpriteCollection:particle_glimer_2 screen=bottom pos=160,120 scale=1.6 z=-60
+sprite FX_particle_glimer_3_9 ParticleSpriteCollection:particle_glimer_3 screen=bottom pos=160,120 scale=1.6 z=-60
+sprite FX_particle_cursor_ripple_0 ParticleSpriteCollection:particle_cursor_ripple screen=bottom pos=160,120 scale=1.6 z=-60
+sprite FX_particle_cursor_ripple_1 ParticleSpriteCollection:particle_cursor_ripple screen=bottom pos=160,120 scale=1.6 z=-60
+
+# The credits (Nectar's own, not the PC's list): the
+# PC's credits screen attached twice by the converter (one per screen, the
+# crawl rising from the bottom screen onto the top), its black overlay and
+# container kept, its texts dropped (left out by the converter,
+# nothing of HuniePop's credits in the converted files) and ours added in its
+# fonts and colours (headings Exo Bold 32 white, names Exo Medium 27 #b2b2b2).
+# 1.6x the PC's size on the bottom, 1.28x on the top (0.333 px a unit there
+# against the bottom's 0.267: the same size on both). Hidden by the title's
+# code until Credits is pressed; the Art and Mod lines only when the setup
+# included them (game code).
+node TitleScreen/CreditsScreen screen=bottom z=-90
+node TitleScreen/CreditsScreen/CreditsScreenOverlay pos=0,240 scale=40 color=#000000 z=-89
+node TitleScreen/CreditsScreen/CreditsContainer pos=160,240 scale=1.6 z=-90
+node TitleScreen/CreditsScreen/CreditsScreen screen=top
+node TitleScreen/CreditsScreen/CreditsScreen/CreditsScreenOverlay pos=0,240 scale=40 color=#000000 z=-89
+node TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer pos=200,480 scale=1.28 z=-90
+node TitleScreen/CreditsScreen/CreditsContainer/CreditTitleArtTeam drop
+node TitleScreen/CreditsScreen/CreditsContainer/CreditLabelArtists drop
+node TitleScreen/CreditsScreen/CreditsContainer/CreditTitleMusicTeam drop
+node TitleScreen/CreditsScreen/CreditsContainer/CreditLabelComposer drop
+node TitleScreen/CreditsScreen/CreditsContainer/CreditLabelDesigner drop
+node TitleScreen/CreditsScreen/CreditsContainer/CreditTitleVoiceActresses drop
+node TitleScreen/CreditsScreen/CreditsContainer/CreditLabelVoices drop
+node TitleScreen/CreditsScreen/CreditsContainer/CreditTitleKSBackers drop
+node TitleScreen/CreditsScreen/CreditsContainer/CreditLabelKickstarter drop
+node TitleScreen/CreditsScreen/CreditsContainer/CreditTitlePPBackers drop
+node TitleScreen/CreditsScreen/CreditsContainer/CreditLabelPaypal drop
+text CreditB0H font_exo_bold_32px "UI Design" anchor=1 parent=TitleScreen/CreditsScreen/CreditsContainer move=0,0
+text CreditB0N0 font_exo_medium_27px "OneSharpAce" anchor=1 parent=TitleScreen/CreditsScreen/CreditsContainer move=0,40 color=#b2b2b2
+text CreditB0N1 font_exo_medium_27px "Plushymehere" anchor=1 parent=TitleScreen/CreditsScreen/CreditsContainer move=0,74 color=#b2b2b2
+text CreditB0N2 font_exo_medium_27px "AndreiGAO" anchor=1 parent=TitleScreen/CreditsScreen/CreditsContainer move=0,108 color=#b2b2b2
+text CreditB0N3 font_exo_medium_27px "elliott_the_guy" anchor=1 parent=TitleScreen/CreditsScreen/CreditsContainer move=0,142 color=#b2b2b2
+text CreditB1H font_exo_bold_32px "Programming" anchor=1 parent=TitleScreen/CreditsScreen/CreditsContainer move=0,222
+text CreditB1N0 font_exo_medium_27px "OneSharpAce" anchor=1 parent=TitleScreen/CreditsScreen/CreditsContainer move=0,262 color=#b2b2b2
+text CreditB1N1 font_exo_medium_27px "Claude Code" anchor=1 parent=TitleScreen/CreditsScreen/CreditsContainer move=0,296 color=#b2b2b2
+text CreditB2H font_exo_bold_32px "Initial Implementation" anchor=1 parent=TitleScreen/CreditsScreen/CreditsContainer move=0,376
+text CreditB2N0 font_exo_medium_27px "Plushymehere" anchor=1 parent=TitleScreen/CreditsScreen/CreditsContainer move=0,416 color=#b2b2b2
+text CreditB3H font_exo_bold_32px "Community Organization" anchor=1 parent=TitleScreen/CreditsScreen/CreditsContainer move=0,496
+text CreditB3N0 font_exo_medium_27px "AndreiGAO" anchor=1 parent=TitleScreen/CreditsScreen/CreditsContainer move=0,536 color=#b2b2b2
+text CreditB4H font_exo_bold_32px "Testing" anchor=1 parent=TitleScreen/CreditsScreen/CreditsContainer move=0,616
+text CreditB4N0 font_exo_medium_27px "The Many Members Of The" anchor=1 parent=TitleScreen/CreditsScreen/CreditsContainer move=0,656 color=#b2b2b2
+text CreditB4N1 font_exo_medium_27px "HuniePop 3DS Project Discord" anchor=1 parent=TitleScreen/CreditsScreen/CreditsContainer move=0,690 color=#b2b2b2
+text CreditB5H font_exo_bold_32px "Motivation / Encouragement" anchor=1 parent=TitleScreen/CreditsScreen/CreditsContainer move=0,770
+text CreditB5N0 font_exo_medium_27px "ratking" anchor=1 parent=TitleScreen/CreditsScreen/CreditsContainer move=0,810 color=#b2b2b2
+text CreditB6H font_exo_bold_32px "Stylus Cursor" anchor=1 parent=TitleScreen/CreditsScreen/CreditsContainer move=0,890
+text CreditB6N0 font_exo_medium_27px "globalreject" anchor=1 parent=TitleScreen/CreditsScreen/CreditsContainer move=0,930 color=#b2b2b2
+text CreditB7H font_exo_bold_32px "DSP Firmware Dump" anchor=1 parent=TitleScreen/CreditsScreen/CreditsContainer move=0,1010
+text CreditB7N0 font_exo_medium_27px "based on DSP1 by zoogie" anchor=1 parent=TitleScreen/CreditsScreen/CreditsContainer move=0,1050 color=#b2b2b2
+text CreditB8H_Art font_exo_bold_32px "10th Anniversary Art" anchor=1 parent=TitleScreen/CreditsScreen/CreditsContainer move=0,1130
+text CreditB8N0_Audrey font_exo_medium_27px "Ninamo (Audrey)" anchor=1 parent=TitleScreen/CreditsScreen/CreditsContainer move=0,1170 color=#b2b2b2
+text CreditB8N1_Cover font_exo_medium_27px "Kopianget (the cover)" anchor=1 parent=TitleScreen/CreditsScreen/CreditsContainer move=0,1204 color=#b2b2b2
+text CreditB9H_Mod font_exo_bold_32px "Nude During Sex (Enhanced Art)" anchor=1 parent=TitleScreen/CreditsScreen/CreditsContainer move=0,1284
+text CreditB9N0_Mod font_exo_medium_27px "Zoiney" anchor=1 parent=TitleScreen/CreditsScreen/CreditsContainer move=0,1324 color=#b2b2b2
+text CreditB10H font_exo_bold_32px "Special Thanks" anchor=1 parent=TitleScreen/CreditsScreen/CreditsContainer move=0,1404
+text CreditB10N0 font_exo_medium_27px "HunieDev, for making HuniePop" anchor=1 parent=TitleScreen/CreditsScreen/CreditsContainer move=0,1444 color=#b2b2b2
+text CreditBF0 font_exo_medium_27px "Nectar is a fan project," anchor=1 parent=TitleScreen/CreditsScreen/CreditsContainer move=0,1524 color=#808080
+text CreditBF1 font_exo_medium_27px "not affiliated with HuniePot." anchor=1 parent=TitleScreen/CreditsScreen/CreditsContainer move=0,1558 color=#808080
+# (copy B: 1592 units tall)
+node TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer/CreditTitleArtTeam drop
+node TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer/CreditLabelArtists drop
+node TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer/CreditTitleMusicTeam drop
+node TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer/CreditLabelComposer drop
+node TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer/CreditLabelDesigner drop
+node TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer/CreditTitleVoiceActresses drop
+node TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer/CreditLabelVoices drop
+node TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer/CreditTitleKSBackers drop
+node TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer/CreditLabelKickstarter drop
+node TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer/CreditTitlePPBackers drop
+node TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer/CreditLabelPaypal drop
+text CreditT0H font_exo_bold_32px "UI Design" anchor=1 parent=TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer move=0,0
+text CreditT0N0 font_exo_medium_27px "OneSharpAce" anchor=1 parent=TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer move=0,40 color=#b2b2b2
+text CreditT0N1 font_exo_medium_27px "Plushymehere" anchor=1 parent=TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer move=0,74 color=#b2b2b2
+text CreditT0N2 font_exo_medium_27px "AndreiGAO" anchor=1 parent=TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer move=0,108 color=#b2b2b2
+text CreditT0N3 font_exo_medium_27px "elliott_the_guy" anchor=1 parent=TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer move=0,142 color=#b2b2b2
+text CreditT1H font_exo_bold_32px "Programming" anchor=1 parent=TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer move=0,222
+text CreditT1N0 font_exo_medium_27px "OneSharpAce" anchor=1 parent=TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer move=0,262 color=#b2b2b2
+text CreditT1N1 font_exo_medium_27px "Claude Code" anchor=1 parent=TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer move=0,296 color=#b2b2b2
+text CreditT2H font_exo_bold_32px "Initial Implementation" anchor=1 parent=TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer move=0,376
+text CreditT2N0 font_exo_medium_27px "Plushymehere" anchor=1 parent=TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer move=0,416 color=#b2b2b2
+text CreditT3H font_exo_bold_32px "Community Organization" anchor=1 parent=TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer move=0,496
+text CreditT3N0 font_exo_medium_27px "AndreiGAO" anchor=1 parent=TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer move=0,536 color=#b2b2b2
+text CreditT4H font_exo_bold_32px "Testing" anchor=1 parent=TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer move=0,616
+text CreditT4N0 font_exo_medium_27px "The Many Members Of The" anchor=1 parent=TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer move=0,656 color=#b2b2b2
+text CreditT4N1 font_exo_medium_27px "HuniePop 3DS Project Discord" anchor=1 parent=TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer move=0,690 color=#b2b2b2
+text CreditT5H font_exo_bold_32px "Motivation / Encouragement" anchor=1 parent=TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer move=0,770
+text CreditT5N0 font_exo_medium_27px "ratking" anchor=1 parent=TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer move=0,810 color=#b2b2b2
+text CreditT6H font_exo_bold_32px "Stylus Cursor" anchor=1 parent=TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer move=0,890
+text CreditT6N0 font_exo_medium_27px "globalreject" anchor=1 parent=TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer move=0,930 color=#b2b2b2
+text CreditT7H font_exo_bold_32px "DSP Firmware Dump" anchor=1 parent=TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer move=0,1010
+text CreditT7N0 font_exo_medium_27px "based on DSP1 by zoogie" anchor=1 parent=TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer move=0,1050 color=#b2b2b2
+text CreditT8H_Art font_exo_bold_32px "10th Anniversary Art" anchor=1 parent=TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer move=0,1130
+text CreditT8N0_Audrey font_exo_medium_27px "Ninamo (Audrey)" anchor=1 parent=TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer move=0,1170 color=#b2b2b2
+text CreditT8N1_Cover font_exo_medium_27px "Kopianget (the cover)" anchor=1 parent=TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer move=0,1204 color=#b2b2b2
+text CreditT9H_Mod font_exo_bold_32px "Nude During Sex (Enhanced Art)" anchor=1 parent=TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer move=0,1284
+text CreditT9N0_Mod font_exo_medium_27px "Zoiney" anchor=1 parent=TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer move=0,1324 color=#b2b2b2
+text CreditT10H font_exo_bold_32px "Special Thanks" anchor=1 parent=TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer move=0,1404
+text CreditT10N0 font_exo_medium_27px "HunieDev, for making HuniePop" anchor=1 parent=TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer move=0,1444 color=#b2b2b2
+text CreditTF0 font_exo_medium_27px "Nectar is a fan project," anchor=1 parent=TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer move=0,1524 color=#808080
+text CreditTF1 font_exo_medium_27px "not affiliated with HuniePot." anchor=1 parent=TitleScreen/CreditsScreen/CreditsScreen/CreditsContainer move=0,1558 color=#808080
+# (copy T: 1592 units tall)
+
+# ---- The 3D slider on the title, by rows: depth=
+# as in the game's scenes (px each eye moves at the slider's top; + nearer).
+# The sky furthest, its rays, the clouds; Kyu's wings level with Aiko's row; each
+# row of girls a pair at one depth, a step nearer each row (Beli and Kyanna,
+# Jessie and Audrey, Aiko and Lola, Tiffany and Nikki); Kyu in front of them;
+# the tokens over her; the logo nearest with the sparkles and the flash.
+node TitleScreen/TitleScreenBackground depth=-3
+node TitleScreen/TitleScreenSunrise depth=-2.5
+node TitleScreen/TitleScreenClouds depth=-1.5
+node TitleScreen/TitleScreenGirls/TitleScreenGirl1 depth=0.5  # Kyu's wings (level with Aiko's row, the nearest the girls over them allow)
+node TitleScreen/TitleScreenGirls/TitleScreenGirl8 depth=0.1  # Beli
+node TitleScreen/TitleScreenGirls/TitleScreenGirl9 depth=0.1  # Kyanna
+node TitleScreen/TitleScreenGirls/TitleScreenGirl6 depth=0.3  # Jessie
+node TitleScreen/TitleScreenGirls/TitleScreenGirl7 depth=0.3  # Audrey
+node TitleScreen/TitleScreenGirls/TitleScreenGirl4 depth=0.5  # Aiko
+node TitleScreen/TitleScreenGirls/TitleScreenGirl5 depth=0.5  # Lola
+node TitleScreen/TitleScreenGirls/TitleScreenGirl2 depth=0.7  # Tiffany
+node TitleScreen/TitleScreenGirls/TitleScreenGirl3 depth=0.7  # Nikki
+node TitleScreen/TitleScreenGirls/TitleScreenGirl0 depth=0.9  # Kyu
+node TitleScreen/TitleScreenTokens depth=1.4
+node TitleScreen/TitleScreenLogo depth=1.6
+node TitleScreen/TitleScreenSparkleContainer depth=1.6
+node TitleScreen/TitleScreenFlash depth=1.6
+node TitleScreen/TitleScreenWhiteness depth=1.6
+
+# START's menu: the PC tooltip's bubble without its
+# tail (the art's left 128 units, its same four sides, and its mirror),
+# its text in the tooltip's font and grey, the buttons small pink boxes of
+# the same art (corners at 1.2x) with white text, all at 2.7 (here in
+# font_exo_demibold_20px at 2.16, the same size: the notes' demibold_16 is
+# drawn at its largest use, and 2.7 softened their 2.6). Game code
+# hides them as the scene loads (not `hide`: the converter would leave the
+# art out) and core/quit_menu shows them over the bottom's background alone and
+# both screens' dim. Here one line and one button, MenuButton1 (Exit Game);
+# MenuButton0 (Return to Title) is the game's.
+sprite MenuBubbleL UISpriteCollection:tooltip_background screen=bottom pos=30,76 scale=2.4 z=-1600 crop=0,0,128,193 slice=203.125,150.0,0.25,0,0.165803,0.165803
+sprite MenuBubbleR UISpriteCollection:tooltip_background screen=bottom pos=290,76 scale=2.4 z=-1600 crop=0,0,128,193 slice=203.125,150.0,0.25,0,0.165803,0.165803 flipx
+text MenuLine0 font_exo_demibold_20px "Close Nectar?" screen=bottom pos=160,100 scale=2.16 anchor=4 color=#545454 z=-1700
+sprite MenuButtonBg1L UISpriteCollection:tooltip_background screen=bottom pos=105,118 scale=1.2 z=-1650 crop=0,0,128,193 slice=171.875,106.25,0.25,0,0.165803,0.165803 color=#e0559b
+sprite MenuButtonBg1R UISpriteCollection:tooltip_background screen=bottom pos=215,118 scale=1.2 z=-1650 crop=0,0,128,193 slice=171.875,106.25,0.25,0,0.165803,0.165803 flipx color=#e0559b
+text MenuButton1 font_exo_demibold_20px "Exit Game" screen=bottom pos=160,135 scale=2.16 anchor=4 color=#ffffff z=-1700

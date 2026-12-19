@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Generates the script field table the converter uses to read
+       MonoBehaviour data from the packed Unity files (they have no type
+       trees). Reads the installed game's Managed/*.dll as metadata only;
+       nothing is executed. Dev tool; the generated header is committed. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- IsSerializable / IsNotSerialized only read metadata flags here. -->
+    <NoWarn>SYSLIB0050</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Reflection.MetadataLoadContext" Version="8.0.1" />
+  </ItemGroup>
+</Project>

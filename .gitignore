@@ -1,0 +1,32 @@
+# Build outputs
+/build/
+/x_release/
+/x_github/
+/Nectar-test-*.zip
+/out/
+cmake-build-*/
+
+# Game files, converted content and captures: never committed
+/input/
+/work/
+/romfs/
+*.assets
+*.game
+
+# IDE
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/usage.statistics.xml
+.idea/shelf/
+.vs/
+
+# .NET tool build output
+tools/unityschema/bin/
+tools/unityschema/obj/
+tools/tweencapture/bin/
+tools/tweencapture/obj/
+tools/savecheck/bin/
+tools/savecheck/obj/
+tools/setup/bin/
+tools/setup/obj/
+__pycache__/

@@ -1,0 +1,32 @@
+# The girls' sprite atlases in resources.assets (each girl's collection, through
+# its material, to the texture) and CRC-32s of their stored pixels: the game's
+# own (GOG HuniePop, resources.assets 454,849,740 bytes) and known texture
+# mods'. Numbers only: no art.
+atlas venus resources.assets:54 crc32=54d3cb41
+atlas celeste resources.assets:62 crc32=bc646fb1
+atlas aiko resources.assets:64 crc32=1626700d
+atlas tiffany resources.assets:66 crc32=8878b45c
+atlas nikki resources.assets:67 crc32=856def42
+atlas momo resources.assets:69 crc32=6843751d
+atlas beli resources.assets:79 crc32=0ba74aab
+atlas lola resources.assets:83 crc32=e9894af5
+atlas kyu resources.assets:88 crc32=20780839
+atlas audrey resources.assets:92 crc32=764db939
+atlas jessie resources.assets:98 crc32=bbeb8152
+atlas kyanna resources.assets:99 crc32=741c2a1c
+
+# Nude During Sex (Enhanced Art), by Zoiney: changes all 12 (bra, panties and
+# small body touch-ups, seen in the bonus round).
+mod nude_during_sex_ea "Nude During Sex (Enhanced Art)" "Zoiney"
+mod-atlas nude_during_sex_ea venus crc32=be8374bd
+mod-atlas nude_during_sex_ea celeste crc32=0dc12ba3
+mod-atlas nude_during_sex_ea aiko crc32=88150f8a
+mod-atlas nude_during_sex_ea tiffany crc32=a268b2f8
+mod-atlas nude_during_sex_ea nikki crc32=3e7016ba
+mod-atlas nude_during_sex_ea momo crc32=68a6ab1c
+mod-atlas nude_during_sex_ea beli crc32=8022ba26
+mod-atlas nude_during_sex_ea lola crc32=1ee6f73a
+mod-atlas nude_during_sex_ea kyu crc32=a0160fbb
+mod-atlas nude_during_sex_ea audrey crc32=865761f5
+mod-atlas nude_during_sex_ea jessie crc32=cd0a69ea
+mod-atlas nude_during_sex_ea kyanna crc32=b2093efd

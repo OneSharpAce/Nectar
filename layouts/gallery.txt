@@ -1,0 +1,119 @@
+# Photo gallery.
+# The PC's gallery prefab on two screens. Top: the chosen photo whole (the
+# 4:3 photo fit to the screen's height, 40 px borders). Bottom: one girl per
+# page: her name, her thumbnails, the PC's back / forward buttons to change
+# girl, a close button, and the numbered alternate buttons. The gallery code
+# (core/gallery_screen.cpp) sizes and places the thumbnails per page (3 + 2
+# for five photos, 2 x 2 for four), shows the alternates a photo has, and
+# draws the pale frame around the chosen thumbnail.
+view top    0.266667 40 0
+view bottom fit
+fill top    #120a10
+# The PC gallery's dark overlay look.
+fill bottom #3a2434 #1e121b
+
+node PhotoGallery/PhotoGalleryCover hide
+node PhotoGallery/PhotoGalleryOverlay hide
+node PhotoGallery/PhotoGalleryPhoto/PhotoGalleryPhotoSprite hide
+node PhotoGallery/PhotoGalleryPhoto/PhotoGalleryButtonsContainer/PhotoGalleryGalleryButton hide
+
+# Thumbnails: the PC's first five, at the four-photo size (the code makes
+# them smaller for five). Any of the game's thumbnails can be shown.
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail0 screen=bottom pos=76,64 scale=2.1
+swap PhotoGalleryThumbnail0 cg_photo_thumb_*
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail1 screen=bottom pos=160,64 scale=2.1
+swap PhotoGalleryThumbnail1 cg_photo_thumb_*
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail2 screen=bottom pos=244,64 scale=2.1
+swap PhotoGalleryThumbnail2 cg_photo_thumb_*
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail3 screen=bottom pos=118,134 scale=2.1
+swap PhotoGalleryThumbnail3 cg_photo_thumb_*
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail4 screen=bottom pos=202,134 scale=2.1
+swap PhotoGalleryThumbnail4 cg_photo_thumb_*
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail5 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail6 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail7 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail8 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail9 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail10 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail11 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail12 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail13 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail14 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail15 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail16 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail17 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail18 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail19 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail20 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail21 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail22 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail23 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail24 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail25 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail26 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail27 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail28 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail29 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail30 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail31 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail32 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail33 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail34 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail35 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail36 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail37 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail38 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail39 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail40 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail41 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail42 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail43 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail44 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail45 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail46 hide
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryThumbnailsContainer/PhotoGalleryThumbnail47 hide
+
+# Change girl (and L / R): the PC's photo back / forward buttons.
+node PhotoGallery/PhotoGalleryPhoto/PhotoGalleryButtonsContainer/PhotoGalleryBackButton    screen=bottom pos=20,100 scale=1.5
+node PhotoGallery/PhotoGalleryPhoto/PhotoGalleryButtonsContainer/PhotoGalleryForwardButton screen=bottom pos=300,100 scale=1.5
+# Close: the PC's photo close button (a cross in the same square as back /
+# forward), in place of the thumbnail screen's captioned button, whose
+# caption was hard to read. B closes too (Nectar's own).
+node PhotoGallery/PhotoGalleryThumbnails/PhotoGalleryCloseGalleryButton hide
+node PhotoGallery/PhotoGalleryPhoto/PhotoGalleryButtonsContainer/PhotoGalleryCloseButton screen=bottom pos=26,214 scale=1.5
+# Alternates 1-4 along the bottom right; the code shows as many as the
+# photo has, none for a photo with one (right-aligned, 36 px apart).
+node PhotoGallery/PhotoGalleryPhoto/PhotoGalleryAltButtonsContainer screen=bottom
+node PhotoGallery/PhotoGalleryPhoto/PhotoGalleryAltButtonsContainer/PhotoGalleryAltButton0 pos=190,216 scale=2.2
+node PhotoGallery/PhotoGalleryPhoto/PhotoGalleryAltButtonsContainer/PhotoGalleryAltButton1 pos=226,216 scale=2.2
+node PhotoGallery/PhotoGalleryPhoto/PhotoGalleryAltButtonsContainer/PhotoGalleryAltButton2 pos=262,216 scale=2.2
+node PhotoGallery/PhotoGalleryPhoto/PhotoGalleryAltButtonsContainer/PhotoGalleryAltButton3 pos=298,216 scale=2.2
+
+text GirlName font_exo_extrabold_24px "Name" screen=bottom pos=160,16 scale=2.6 color=#ffffff
+
+# The photo on top: one node per girl; only the photo on screen is loaded
+# (lazy: about 1 MB a photo on New 3DS).
+sprite PhotoTiffany PhotosTiffanySpriteCollection:cg_photo_tiffany_1 screen=top pos=40,0 z=-5 lazy=photos
+swap PhotoTiffany cg_photo_*
+sprite PhotoAiko PhotosAikoSpriteCollection:cg_photo_aiko_1 screen=top pos=40,0 z=-5 lazy=photos
+swap PhotoAiko cg_photo_*
+sprite PhotoKyanna PhotosKyannaSpriteCollection:cg_photo_kyanna_1 screen=top pos=40,0 z=-5 lazy=photos
+swap PhotoKyanna cg_photo_*
+sprite PhotoAudrey PhotosAudreySpriteCollection:cg_photo_audrey_1 screen=top pos=40,0 z=-5 lazy=photos
+swap PhotoAudrey cg_photo_*
+sprite PhotoLola PhotosLolaSpriteCollection:cg_photo_lola_1 screen=top pos=40,0 z=-5 lazy=photos
+swap PhotoLola cg_photo_*
+sprite PhotoNikki PhotosNikkiSpriteCollection:cg_photo_nikki_1 screen=top pos=40,0 z=-5 lazy=photos
+swap PhotoNikki cg_photo_*
+sprite PhotoJessie PhotosJessieSpriteCollection:cg_photo_jessie_1 screen=top pos=40,0 z=-5 lazy=photos
+swap PhotoJessie cg_photo_*
+sprite PhotoBeli PhotosBeliSpriteCollection:cg_photo_beli_1 screen=top pos=40,0 z=-5 lazy=photos
+swap PhotoBeli cg_photo_*
+sprite PhotoKyu PhotosKyuSpriteCollection:cg_photo_kyu_1 screen=top pos=40,0 z=-5 lazy=photos
+swap PhotoKyu cg_photo_*
+sprite PhotoMomo PhotosMomoSpriteCollection:cg_photo_momo_1 screen=top pos=40,0 z=-5 lazy=photos
+swap PhotoMomo cg_photo_*
+sprite PhotoCeleste PhotosCelesteSpriteCollection:cg_photo_celeste_1 screen=top pos=40,0 z=-5 lazy=photos
+swap PhotoCeleste cg_photo_*
+sprite PhotoVenus PhotosVenusSpriteCollection:cg_photo_venus_1 screen=top pos=40,0 z=-5 lazy=photos
+swap PhotoVenus cg_photo_*
