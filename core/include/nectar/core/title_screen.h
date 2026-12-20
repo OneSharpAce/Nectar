@@ -86,6 +86,14 @@ public:
         gallery_request_ = true;
     }
     const char* state_name() const;
+    // The save picker is up and still (the HuniePop3DS offer opens over it).
+    bool at_picker() const { return state_ == State::Picker; }
+    // The save changed under the picker (a HuniePop3DS save imported): its
+    // slot and notes shown again.
+    void save_changed() {
+        refresh_slot();
+        set_notes();
+    }
 
 private:
     enum class State {

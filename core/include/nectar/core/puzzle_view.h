@@ -221,6 +221,11 @@ private:
     // a unit up to 1.5 s).
     float meter_shown_ = 0, meter_from_ = 0, meter_t_ = 0, meter_dur_ = 0;
     int meter_to_ = -1;
+    // The meter's colour strip, sliding left behind its mask (the PC's 2 px
+    // a frame at 60 fps, back to its start after 529 units): its node, its
+    // layout x, and how far it has slid (kept from one date to the next).
+    int meter_strip_ = -1;
+    float meter_strip_x_ = 0, meter_slide_ = 0;
     int moves_shown_ = -1, moves_from_ = 0, moves_to_ = 0;
     float moves_t_ = 0, moves_dur_ = 0;
     int sent_shown_ = -1, sent_from_ = 0, sent_to_ = 0;

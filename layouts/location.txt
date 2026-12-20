@@ -1230,9 +1230,11 @@ swap PuzzleStatusEffectIcon item_icon_peach_perfume
 swap PuzzleStatusEffectIcon item_icon_royal_perfume
 swap PuzzleStatusEffectIcon item_icon_rose_perfume
 swap PuzzleStatusEffectIcon item_icon_lilac_perfume
-# The meter's bar shown from the left, as the PC's meter mask hides
-# its right (452 x (1 - affection / goal)); game code sets the width (455 full).
-node Stage/PuzzleUI/PuzzleStatus/PuzzleStatusAffectionMeter/PuzzleStatusAffectionMeterBarContainer clip=0,-40,455,80
+# The meter's bar shown from the left, as the PC's masks hide it: x 0..3
+# always, and 452 x (1 - affection / goal) from its right end at 455, over
+# y -2..48 (the masks' height; the bar is 46 tall from 0). Game code sets
+# the width (452 full).
+node Stage/PuzzleUI/PuzzleStatus/PuzzleStatusAffectionMeter/PuzzleStatusAffectionMeterBarContainer clip=3,-2,452,50
 # The MAX badges: shown by game code at a resource's max, as the PC's.
 node Stage/PuzzleUI/PuzzleStatus/PuzzleStatusResources/PuzzleStatusResourcePassion/PuzzleStatusResourcePassionMax hide
 node Stage/PuzzleUI/PuzzleStatus/PuzzleStatusResources/PuzzleStatusResourceMoves/PuzzleStatusResourceMovesMax hide

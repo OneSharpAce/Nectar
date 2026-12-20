@@ -16,6 +16,10 @@
 //   nectar-convert encode-test     <out_dir>   synthetic page + our GPU encodings
 //   nectar-convert adpcm-wav       <in.wav> <out.wav>
 //   nectar-convert pack-wavs       <out.snd> <name>=<file.wav>...
+//   nectar-convert fix-save        <in> <out>
+//                                  (a save in HuniePop3DS's format, "HPBF1",
+//                                  written to <out> in the PC's; exit 3 when
+//                                  <in> isn't in that format)
 //   nectar-convert convert-scene   <data_dir> <Resources path> <scene> <content_dir>
 //                                  [--layout f] [--classes f] [--dump dir]
 //   nectar-convert convert-title   <data_dir> <content_dir> [--dump dir]
@@ -50,6 +54,7 @@
 #include "nectar/converter/texture_mod.h"
 #include "nectar/converter/unity_assets.h"
 #include "nectar/converter/unity_script.h"
+#include "nectar/save/save_game.h"
 
 #include <algorithm>
 #include <cctype>
@@ -92,6 +97,7 @@ int usage() {
                  "  encode-test <out_dir>\n"
                  "  adpcm-wav <in.wav> <out.wav>\n"
                  "  pack-wavs <out.snd> <name>=<file.wav>...\n"
+                 "  fix-save <in> <out>   (a HuniePop3DS save, HPBF1, to the PC's format; exit 3: not one)\n"
                  "<ref>:<file>:<pathID> or res:<Resources path>\n");
     return 2;
 }
@@ -1197,6 +1203,46 @@ int cmd_convert(const AssetSet& set, const std::string& command, int argc, char*
     return 0;
 }
 
+// fix-save: a save in HuniePop3DS's format (HPBF1) written in the PC's.
+// <in> is only read.
+int cmd_fix_save(const char* in, const char* out) {
+    std::vector<std::uint8_t> bytes;
+    if (std::FILE* f = std::fopen(in, "rb")) {
+        std::uint8_t buf[65536];
+        std::size_t n;
+        while ((n = std::fread(buf, 1, sizeof buf, f)) > 0) bytes.insert(bytes.end(), buf, buf + n);
+        std::fclose(f);
+    } else {
+        std::fprintf(stderr, "fix-save: can't read %s\n", in);
+        return 1;
+    }
+    if (!nectar::save::SaveGame::is_hpbf(bytes.data(), bytes.size())) {
+        std::printf("fix-save: %s isn't an HPBF1 save (nothing written)\n", in);
+        return 3;
+    }
+    nectar::save::SaveGame game;
+    std::string error;
+    int dropped = 0;
+    if (!game.load_hpbf(bytes.data(), bytes.size(), &error, &dropped)) {
+        std::fprintf(stderr, "fix-save: %s\n", error.c_str());
+        return 1;
+    }
+    std::vector<std::uint8_t> pc;
+    game.write(&pc);
+    std::FILE* f = std::fopen(out, "wb");
+    if (!f || std::fwrite(pc.data(), 1, pc.size(), f) != pc.size()) {
+        if (f) std::fclose(f);
+        std::fprintf(stderr, "fix-save: can't write %s\n", out);
+        return 1;
+    }
+    std::fclose(f);
+    int started = 0;
+    for (int i = 0; i < game.slot_count(); ++i) started += game.slot(i).started ? 1 : 0;
+    std::printf("fix-save: %s -> %s (PC format, %d of %d slots started, %d values with no place)\n", in, out, started,
+                game.slot_count(), dropped);
+    return 0;
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -1204,6 +1250,7 @@ int main(int argc, char** argv) {
     std::string command = argv[1];
     if (command == "encode-test") return cmd_encode_test(argv[2]);
     if (command == "adpcm-wav") return argc > 3 ? cmd_adpcm_wav(argv[2], argv[3]) : usage();
+    if (command == "fix-save") return argc > 3 ? cmd_fix_save(argv[2], argv[3]) : usage();
     if (command == "pack-wavs") {
         // pack-wavs <out.snd> <name>=<file.wav>...: a sound pack of those
         // WAVs (DSP-ADPCM, as convert-sounds writes them).

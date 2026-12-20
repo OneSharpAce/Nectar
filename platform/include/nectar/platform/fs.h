@@ -2,7 +2,8 @@
 // File access under the content root:
 //   3DS:      sdmc:/3ds/nectar/
 //   headless: Options::root, else $NECTAR_SDROOT, else ./sdroot/
-// Paths are relative to the root, with forward slashes. Callers own every
+// Paths are relative to the root, with forward slashes; a leading "../"
+// goes up a folder (another app's files beside Nectar's). Callers own every
 // buffer; nothing here allocates.
 
 #include <cstdint>

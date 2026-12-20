@@ -215,3 +215,220 @@ TEST(save_game_clock_text_follows_the_pc) {
     CHECK_EQ(calendar_day(1440, true), 1);
     CHECK(date_text(0) == "Sunday");
 }
+
+namespace {
+
+// A made-up save in HuniePop3DS's format (HPBF1): a builder for its values.
+struct Hpbf {
+    std::vector<std::uint8_t> b;
+    void name(const char* s) {
+        b.push_back(static_cast<std::uint8_t>(std::string(s).size()));
+        for (const char* p = s; *p; ++p) b.push_back(static_cast<std::uint8_t>(*p));
+    }
+    void i32(std::int32_t v) {
+        for (int k = 0; k < 4; ++k) b.push_back(static_cast<std::uint8_t>((static_cast<std::uint32_t>(v) >> (8 * k)) & 0xff));
+    }
+    void integer(std::int32_t v) {
+        b.push_back(0x02);
+        i32(v);
+    }
+    void boolean(bool v) {
+        b.push_back(0x01);
+        b.push_back(v ? 1 : 0);
+    }
+    void object(std::uint8_t tag, const char* type, int fields) {
+        b.push_back(tag);
+        name(type);
+        i32(fields);
+    }
+    void field(const char* n) { name(n); }
+};
+
+std::vector<std::uint8_t> make_hpbf() {
+    Hpbf h;
+    for (char c : std::string("HPBF1")) h.b.push_back(static_cast<std::uint8_t>(c));
+    h.object(0x10, "SaveData", 3);
+    h.field("settingsMusicVol");
+    h.integer(4);
+    h.field("settingsCensored");
+    h.boolean(false);
+    h.field("saveFiles");
+    h.b.push_back(0x08);
+    h.name("SaveFile");
+    h.i32(1); // one slot: the rest stay as a new save's
+    h.object(0x09, "SaveFile", 6);
+    h.field("started");
+    h.boolean(true);
+    h.field("money");
+    h.integer(1234);
+    h.field("traitLevels"); // dict<int, int>: trait 2 at level 5
+    h.b.push_back(0x0F);
+    h.name("System.Int32");
+    h.name("System.Int32");
+    h.i32(1);
+    h.integer(2);
+    h.integer(5);
+    h.field("girls"); // dict<int, girl>: girl 3's level and photos
+    h.b.push_back(0x0F);
+    h.name("System.Int32");
+    h.name("GirlSaveData");
+    h.i32(1);
+    h.integer(3);
+    h.object(0x09, "GirlSaveData", 2);
+    h.field("relationshipLevel");
+    h.integer(4);
+    h.field("photosEarned");
+    h.b.push_back(0x0A);
+    h.name("System.Int32");
+    h.i32(2);
+    h.integer(1);
+    h.integer(0);
+    h.field("messages"); // two texts, into a list a new save has empty
+    h.b.push_back(0x0A);
+    h.name("MessageSaveData");
+    h.i32(2);
+    for (int m = 0; m < 2; ++m) {
+        h.object(0x09, "MessageSaveData", 3);
+        h.field("messageId");
+        h.integer(10 + m);
+        h.field("timestamp");
+        h.integer(600 * m);
+        h.field("viewed");
+        h.boolean(m == 0);
+    }
+    h.field("noSuchField"); // not in the PC's save: left out, counted
+    h.integer(7);
+    return h.b;
+}
+
+} // namespace
+
+TEST(save_game_converts_a_huniepop3ds_save) {
+    const std::vector<std::uint8_t> in = make_hpbf();
+    CHECK(SaveGame::is_hpbf(in.data(), in.size()));
+    SaveGame game;
+    std::string error;
+    int dropped = -1;
+    CHECK(game.load_hpbf(in.data(), in.size(), &error, &dropped));
+    CHECK_EQ(dropped, 1);
+    // Written as the PC's format and read back as any save.
+    std::vector<std::uint8_t> out;
+    game.write(&out);
+    CHECK(!SaveGame::is_hpbf(out.data(), out.size()));
+    SaveGame pc;
+    CHECK(pc.load(out.data(), out.size(), &error));
+    CHECK_EQ(pc.slot_count(), 4);
+    CHECK(pc.slot(0).started);
+    CHECK_EQ(pc.slot(0).money, 1234);
+    CHECK(!pc.slot(1).started);
+    CHECK_EQ(pc.settings().music_volume, 4);
+    CHECK(!pc.settings().censored);
+    CHECK_EQ(pc.settings().sound_volume, 10); // (not in the file: a new save's)
+    int traits[SaveGame::kTraits];
+    pc.trait_levels(0, traits);
+    CHECK_EQ(traits[2], 5);
+    CHECK_EQ(traits[1], 0);
+    CHECK(pc.photos_earned(0, 3) == (std::vector<int>{1, 0}));
+    SaveGame::GirlState st;
+    CHECK(pc.girl_state(0, 3, &st));
+    CHECK_EQ(st.relationship_level, 4);
+    const std::vector<SaveGame::MessageEntry> texts = pc.message_list(0);
+    CHECK_EQ(texts.size(), 2u);
+    CHECK(texts.size() == 2 && texts[0].id == 10 && texts[0].viewed && texts[1].id == 11 && texts[1].timestamp == 600 &&
+          !texts[1].viewed);
+    // Its graph comes back identical, as a PC save's does.
+    nrbf::Document d;
+    CHECK(nrbf::read(out.data(), out.size(), &d, &error));
+    std::vector<std::uint8_t> again;
+    nrbf::write(d, &again);
+    CHECK(again == out);
+}
+
+TEST(save_game_rejects_a_broken_huniepop3ds_save) {
+    std::vector<std::uint8_t> in = make_hpbf();
+    SaveGame game;
+    std::string error;
+    in.resize(in.size() - 3); // cut short
+    CHECK(!game.load_hpbf(in.data(), in.size(), &error));
+    CHECK(!game.loaded());
+    CHECK(!error.empty());
+    const std::uint8_t pc_save[] = {0, 1, 0, 0, 0};
+    CHECK(!SaveGame::is_hpbf(pc_save, sizeof pc_save));
+}
+
+#include "nectar/core/save_store.h"
+#include "nectar/platform/fs.h"
+
+#include <cstdio>
+
+TEST(save_store_offers_and_imports_a_huniepop3ds_save) {
+    using nectar::core::SaveStore;
+    namespace fs = nectar::fs;
+    const char* other = "../HuniePop3DS/data/save/HuniePopSaveData1.game";
+    const char* mine = "saves/HuniePopSaveData1.game";
+    const char* copy = "saves/HuniePopSaveData1.game.HPBF1";
+    auto clean = [&]() {
+        fs::remove_file(other);
+        fs::remove_file(mine);
+        fs::remove_file(copy);
+        fs::remove_file("saves/HuniePopSaveData1.game.bak");
+    };
+    clean();
+    std::uint32_t size = 0;
+    {
+        // None there: nothing offered.
+        SaveStore store;
+        store.load();
+        CHECK(!store.other_port_offer());
+    }
+    {
+        // Its HPBF1 format: offered; imported, converted, the original kept.
+        const std::vector<std::uint8_t> hpbf = make_hpbf();
+        CHECK(fs::write_file(other, hpbf.data(), static_cast<std::uint32_t>(hpbf.size())));
+        SaveStore store;
+        store.load();
+        CHECK(store.other_port_offer());
+        CHECK(store.import_other_port());
+        CHECK(store.game().slot(0).started);
+        CHECK_EQ(store.game().slot(0).money, 1234);
+        CHECK(fs::file_size(copy, &size) && size == hpbf.size());
+        CHECK(fs::file_size(other, &size) && size == hpbf.size()); // (only read)
+        // Written in the PC's format: the next run reads it, and with a
+        // started slot of its own, nothing is offered.
+        SaveStore next;
+        next.load();
+        CHECK(next.has_save() && next.game().slot(0).started);
+        CHECK(!next.other_port_offer());
+    }
+    clean();
+    {
+        // The PC's format there: offered and taken as it is.
+        SaveGame pc;
+        pc.create();
+        pc.set_slot_bool(1, "started", true);
+        pc.set_slot_int(1, "money", 777);
+        std::vector<std::uint8_t> bytes;
+        pc.write(&bytes);
+        CHECK(fs::write_file(other, bytes.data(), static_cast<std::uint32_t>(bytes.size())));
+        SaveStore store;
+        store.load();
+        CHECK(store.other_port_offer());
+        CHECK(store.import_other_port());
+        CHECK(store.game().slot(1).started);
+        CHECK_EQ(store.game().slot(1).money, 777);
+        CHECK(!fs::file_size(copy, &size)); // (no HPBF1 original to keep)
+    }
+    clean();
+    {
+        // A save with no started slot isn't worth offering.
+        SaveGame empty;
+        empty.create();
+        std::vector<std::uint8_t> bytes;
+        empty.write(&bytes);
+        CHECK(fs::write_file(other, bytes.data(), static_cast<std::uint32_t>(bytes.size())));
+        SaveStore store;
+        store.load();
+        CHECK(!store.other_port_offer());
+    }
+    clean();
+}

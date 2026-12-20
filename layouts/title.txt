@@ -504,3 +504,18 @@ text MenuLine0 font_exo_demibold_20px "Close Nectar?" screen=bottom pos=160,100 
 sprite MenuButtonBg1L UISpriteCollection:tooltip_background screen=bottom pos=105,118 scale=1.2 z=-1650 crop=0,0,128,193 slice=171.875,106.25,0.25,0,0.165803,0.165803 color=#e0559b
 sprite MenuButtonBg1R UISpriteCollection:tooltip_background screen=bottom pos=215,118 scale=1.2 z=-1650 crop=0,0,128,193 slice=171.875,106.25,0.25,0,0.165803,0.165803 flipx color=#e0559b
 text MenuButton1 font_exo_demibold_20px "Exit Game" screen=bottom pos=160,135 scale=2.16 anchor=4 color=#ffffff z=-1700
+
+# The offer of a HuniePop3DS save (Nectar's own): START's box as the game's
+# (two lines over two buttons, the same places), in this scene's fonts.
+# Hidden by game code with START's pieces; core/quit_menu opens it.
+# OfferButton0 is Load Save, OfferButton1 Not Now.
+sprite OfferBubbleL UISpriteCollection:tooltip_background screen=bottom pos=30,44 scale=2.4 z=-1600 crop=0,0,128,193 slice=203.125,184.375,0.25,0,0.165803,0.165803
+sprite OfferBubbleR UISpriteCollection:tooltip_background screen=bottom pos=290,44 scale=2.4 z=-1600 crop=0,0,128,193 slice=203.125,184.375,0.25,0,0.165803,0.165803 flipx
+text OfferLine0 font_exo_demibold_20px "Found a save from HuniePop3DS." screen=bottom pos=160,70 scale=2.16 anchor=4 color=#545454 z=-1700
+text OfferLine1 font_exo_demibold_20px "Load it into Nectar?" screen=bottom pos=160,90 scale=2.16 anchor=4 color=#545454 z=-1700
+sprite OfferButtonBg0L UISpriteCollection:tooltip_background screen=bottom pos=45,110 scale=1.2 z=-1650 crop=0,0,128,193 slice=171.875,106.25,0.25,0,0.165803,0.165803 color=#e0559b
+sprite OfferButtonBg0R UISpriteCollection:tooltip_background screen=bottom pos=155,110 scale=1.2 z=-1650 crop=0,0,128,193 slice=171.875,106.25,0.25,0,0.165803,0.165803 flipx color=#e0559b
+text OfferButton0 font_exo_demibold_20px "Load Save" screen=bottom pos=100,127 scale=2.16 anchor=4 color=#ffffff z=-1700
+sprite OfferButtonBg1L UISpriteCollection:tooltip_background screen=bottom pos=165,110 scale=1.2 z=-1650 crop=0,0,128,193 slice=171.875,106.25,0.25,0,0.165803,0.165803 color=#e0559b
+sprite OfferButtonBg1R UISpriteCollection:tooltip_background screen=bottom pos=275,110 scale=1.2 z=-1650 crop=0,0,128,193 slice=171.875,106.25,0.25,0,0.165803,0.165803 flipx color=#e0559b
+text OfferButton1 font_exo_demibold_20px "Not Now" screen=bottom pos=220,127 scale=2.16 anchor=4 color=#ffffff z=-1700

@@ -229,14 +229,17 @@ int run(const platform::Options& options) {
     static SaveStore store;
     store.load();
     store.apply_uncensor_rule();
-    if (store.has_save()) {
+    // The save's settings taken up (at the start, and after an import).
+    auto take_saved_settings = [&]() {
+        if (!store.has_save()) return;
         const save::SavedSettings saved = store.game().settings();
         settings.music_volume = saved.music_volume;
         settings.sound_volume = saved.sound_volume;
         settings.voice_volume = saved.voice_volume;
         settings.voice = static_cast<VoiceMode>(saved.voice == 1 ? 1 : 0);
         settings.particles = static_cast<ParticleLimit>(saved.limit >= 0 && saved.limit <= 2 ? saved.limit : 0);
-    }
+    };
+    take_saved_settings();
 
     // The game's sounds (sound packs; played as the PC's audio plays them).
     static Sounds sounds;
@@ -256,6 +259,7 @@ int run(const platform::Options& options) {
     bool location_close_pending = false;
     QuitMenu quit_menu;
     bool menu_swallow_touch = false;
+    bool offer_checked = false; // HuniePop3DS's save: looked for once a run, as the picker first opens
     // The texture mod the converter found (content/mod.txt). With both
     // versions converted, the Mods choice decides where the mod's girl art
     // loads (below); with only the mod's, its art is the girls' own sheets.
@@ -319,6 +323,13 @@ int run(const platform::Options& options) {
                 // The title's (and over the gallery, which keeps the title loaded).
                 if (!quit_menu.open(&title.scene())) plat::log("menu: the title has no Menu* nodes (convert again)");
             }
+        } else if (!menu_was_open && !offer_checked && title.loaded() && !location.active() && title.at_picker()) {
+            // The picker's first time up: HuniePop3DS's save offered (when
+            // Nectar has no started slot and it has one), in START's box.
+            offer_checked = true;
+            if (store.other_port_offer() && !quit_menu.open(&title.scene(), "Offer")) {
+                plat::log("menu: the title has no Offer* nodes (convert again)");
+            }
         } else if (menu_was_open) {
             const QuitMenu::Action action = quit_menu.update(in);
             if (!quit_menu.is_open()) {
@@ -328,6 +339,11 @@ int run(const platform::Options& options) {
                 menu_swallow_touch = in.touch.down;
             }
             if (action == QuitMenu::Action::ExitGame) plat::request_quit();
+            if (action == QuitMenu::Action::LoadSave && store.import_other_port()) {
+                take_saved_settings();
+                title.save_changed();
+            }
+            if (action == QuitMenu::Action::NotNow) plat::log("save: HuniePop3DS's save not loaded (Not Now)");
             if (action == QuitMenu::Action::ReturnToTitle && location.active()) {
                 plat::log("menu: back to the title (not saved since the last travel)");
                 location_close_pending = true;

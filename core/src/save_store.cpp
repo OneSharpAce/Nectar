@@ -15,6 +15,8 @@ namespace {
 constexpr const char* kSave = "saves/HuniePopSaveData1.game";
 constexpr const char* kSaveOld = "saves/HuniePopSaveData.game";
 constexpr const char* kBackup = "saves/HuniePopSaveData1.game.bak";
+constexpr const char* kHpbfCopy = "saves/HuniePopSaveData1.game.HPBF1"; // a HuniePop3DS save's original
+constexpr const char* kOtherPort = "../HuniePop3DS/data/save/HuniePopSaveData1.game"; // HuniePop3DS's save (read only)
 constexpr const char* kBonus = "huniepop_kickstarter_bonus_6DAC2798E0.game";
 constexpr const char* kPatch = "huniepop_uncensored_patch.game";
 constexpr std::uint32_t kMaxFile = 4u << 20; // a save is ~40 KB
@@ -52,6 +54,33 @@ void SaveStore::load() {
         }
     }
     std::string error;
+    if (save::SaveGame::is_hpbf(loaded_bytes_.data(), loaded_bytes_.size())) {
+        // Another port's format (HuniePop3DS), which the PC can't read:
+        // the original kept beside it (a name no restore would use), then
+        // a PC save made from it and written in its place.
+        if (!fs::write_file(kHpbfCopy, loaded_bytes_.data(), static_cast<std::uint32_t>(loaded_bytes_.size()))) {
+            plat::log("save: %s is in HuniePop3DS's format, but %s can't be written (left untouched; slots shown empty)",
+                      path, kHpbfCopy);
+            loaded_bytes_.clear();
+            return;
+        }
+        int dropped = 0;
+        if (!game_.load_hpbf(loaded_bytes_.data(), loaded_bytes_.size(), &error, &dropped)) {
+            plat::log("save: %s: %s (left untouched, a copy in %s; slots shown empty)", path, error.c_str(), kHpbfCopy);
+            loaded_bytes_.clear();
+            return;
+        }
+        game_.write(&loaded_bytes_); // (the session's backup is then a PC save too)
+        saved_bytes_ = loaded_bytes_;
+        const bool written = fs::write_file(kSave, loaded_bytes_.data(), static_cast<std::uint32_t>(loaded_bytes_.size()));
+        int started = 0;
+        for (int i = 0; i < game_.slot_count(); ++i) started += game_.slot(i).started ? 1 : 0;
+        plat::log("save: %s was in HuniePop3DS's format: converted to the PC's%s (original kept as %s; %d of %d slots "
+                  "started; %d values with no place)",
+                  path, written ? "" : " (NOT written: written at the first save)", kHpbfCopy, started, game_.slot_count(),
+                  dropped);
+        return;
+    }
     if (!game_.load(loaded_bytes_.data(), loaded_bytes_.size(), &error)) {
         plat::log("save: %s: %s (left untouched; slots shown empty)", path, error.c_str());
         loaded_bytes_.clear();
@@ -61,6 +90,65 @@ void SaveStore::load() {
     int started = 0;
     for (int i = 0; i < game_.slot_count(); ++i) started += game_.slot(i).started ? 1 : 0;
     plat::log("save: %s, %d of %d slots started", path, started, game_.slot_count());
+}
+
+bool SaveStore::read_other_port(save::SaveGame* out, std::vector<std::uint8_t>* bytes, bool* hpbf, std::string* error) {
+    if (!read_all(kOtherPort, bytes)) {
+        *error = "none";
+        return false;
+    }
+    *hpbf = save::SaveGame::is_hpbf(bytes->data(), bytes->size());
+    return *hpbf ? out->load_hpbf(bytes->data(), bytes->size(), error) : out->load(bytes->data(), bytes->size(), error);
+}
+
+bool SaveStore::other_port_offer() const {
+    if (has_save() && game_.any_started()) return false;
+    save::SaveGame other;
+    std::vector<std::uint8_t> bytes;
+    bool hpbf = false;
+    std::string error;
+    if (!read_other_port(&other, &bytes, &hpbf, &error)) {
+        if (error != "none") platform::log("save: HuniePop3DS's save not offered (%s)", error.c_str());
+        return false;
+    }
+    if (!other.any_started()) {
+        platform::log("save: HuniePop3DS's save not offered (no slot started)");
+        return false;
+    }
+    platform::log("save: HuniePop3DS's save offered (%s format)", hpbf ? "its HPBF1" : "the PC's");
+    return true;
+}
+
+bool SaveStore::import_other_port() {
+    namespace plat = nectar::platform;
+    save::SaveGame other;
+    std::vector<std::uint8_t> original;
+    bool hpbf = false;
+    std::string error;
+    if (!read_other_port(&other, &original, &hpbf, &error)) {
+        plat::log("save: HuniePop3DS's save can't be read (%s): not imported", error.c_str());
+        return false;
+    }
+    if (hpbf && !fs::write_file(kHpbfCopy, original.data(), static_cast<std::uint32_t>(original.size()))) {
+        plat::log("save: %s can't be written: not imported", kHpbfCopy);
+        return false;
+    }
+    std::vector<std::uint8_t> bytes;
+    other.write(&bytes);
+    if (!fs::write_file(kSave, bytes.data(), static_cast<std::uint32_t>(bytes.size()))) {
+        plat::log("save: can't write %s: not imported", kSave);
+        return false;
+    }
+    game_ = std::move(other);
+    loaded_bytes_ = bytes; // (the session's backup: this save)
+    saved_bytes_ = std::move(bytes);
+    backed_up_ = false;
+    int started = 0;
+    for (int i = 0; i < game_.slot_count(); ++i) started += game_.slot(i).started ? 1 : 0;
+    plat::log("save: HuniePop3DS's save imported (%s%s; %d of %d slots started)", hpbf ? "converted from HPBF1, original kept as " : "the PC's format",
+              hpbf ? kHpbfCopy : "", started, game_.slot_count());
+    apply_uncensor_rule(); // (as at the start: the PC's rule on the save's flag)
+    return true;
 }
 
 bool SaveStore::write() {

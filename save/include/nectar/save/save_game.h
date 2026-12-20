@@ -45,6 +45,14 @@ public:
     // launch: every slot as the PC's reset leaves it (built field by field,
     // nothing copied from a save).
     void create();
+    // A save in another 3DS port's format (HuniePop3DS: "HPBF1"), which the
+    // PC can't read: true when the data starts with its mark.
+    static bool is_hpbf(const std::uint8_t* data, std::size_t size);
+    // A PC save made from one: a new save (create()) with every value the
+    // file holds copied in by name. `dropped`: how many values had no
+    // place in the PC's save (0 for a whole one). False (and nothing
+    // loaded) if the file can't be read.
+    bool load_hpbf(const std::uint8_t* data, std::size_t size, std::string* error, int* dropped = nullptr);
     bool loaded() const { return root_ >= 0; }
     void write(std::vector<std::uint8_t>* out) const;
 

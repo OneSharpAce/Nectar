@@ -8,6 +8,9 @@
 // pieces are the layouts' Menu* lines (location.txt, title.txt), hidden by
 // code until it opens. START, B or a tap outside the bubble closes it. The
 // PC has no such menu (Nectar's own change).
+//
+// The same box offers a HuniePop3DS save on the title (its Offer* lines in
+// title.txt): two lines over Load Save and Not Now.
 
 #include "nectar/platform/gfx.h"
 #include "nectar/platform/input.h"
@@ -18,14 +21,16 @@ class Scene;
 
 class QuitMenu {
 public:
-    enum class Action { None, ReturnToTitle, ExitGame };
+    enum class Action { None, ReturnToTitle, ExitGame, LoadSave, NotNow };
 
-    // Hides the scene's Menu* pieces: called as a scene with them loads (the
-    // layout can't hide them: the converter leaves a hidden sprite's art out).
+    // Hides the scene's Menu* and Offer* pieces: called as a scene with them
+    // loads (the layout can't hide them: the converter leaves a hidden
+    // sprite's art out).
     static void hide_pieces(Scene* scene);
-    // Shows the scene's Menu* pieces (the buttons it has: Return to Title
-    // only in the game's). False, and nothing shown, when the scene lacks them.
-    bool open(Scene* scene);
+    // Shows the scene's <prefix>* pieces: Menu (START's: the buttons it has,
+    // Return to Title only in the game's) or Offer (Load Save, Not Now).
+    // False, and nothing shown, when the scene lacks them.
+    bool open(Scene* scene, const char* prefix = "Menu");
     void close();
     bool is_open() const { return scene_ != nullptr; }
     // While open: a tap on a button acts on its let-go over it; the D-pad

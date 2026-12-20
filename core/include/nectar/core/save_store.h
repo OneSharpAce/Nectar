@@ -6,6 +6,11 @@
 //                                  save code does); written back as ...1.game
 //   saves/HuniePopSaveData1.game.bak   the session's starting save, made
 //                                  before the first write
+//   saves/HuniePopSaveData1.game.HPBF1   a save found in HuniePop3DS's
+//                                  format, as it was: the save is then
+//                                  converted to the PC's and written back
+//   ../HuniePop3DS/data/save/HuniePopSaveData1.game   HuniePop3DS's save
+//                                  (read only): offered on the title
 //   huniepop_kickstarter_bonus_6DAC2798E0.game   the Kickstarter bonus
 //   content/manifest.bin, names.txt   the game's version, whether the build
 //                                  itself is censored, girl/location names
@@ -60,6 +65,17 @@ public:
     // a file couldn't be written or removed.
     bool set_uncensored(bool uncensored);
 
+    // HuniePop3DS's save (sd:/3ds/HuniePop3DS/data/save/HuniePopSaveData1.game,
+    // in its HPBF1 format or the PC's): worth offering when Nectar has no
+    // started slot and it has one. Reads the file (the title calls it once,
+    // as its picker opens).
+    bool other_port_offer() const;
+    // Takes that save in as Nectar's: an HPBF1 one converted (its original
+    // kept as saves/HuniePopSaveData1.game.HPBF1), a PC one as it is; then
+    // written. HuniePop3DS's file is only read. False (nothing changed) if
+    // it can't be read or written.
+    bool import_other_port();
+
     // The love potions a new game starts with: the Kickstarter bonus file's
     // count; -1 without it.
     int bonus_love_potions() const { return love_potions_; }
@@ -73,6 +89,9 @@ private:
     void read_names();
     void read_bonus();
     int read_kickstarter_bonus(); // its love potions, -1 without the file
+    // HuniePop3DS's save read as a PC save (`hpbf`: it was in HPBF1);
+    // false, with the reason, if it's missing or neither format.
+    static bool read_other_port(save::SaveGame* out, std::vector<std::uint8_t>* bytes, bool* hpbf, std::string* error);
 
     save::SaveGame game_;
     std::vector<std::uint8_t> loaded_bytes_; // for the backup

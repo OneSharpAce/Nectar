@@ -513,6 +513,15 @@ namespace NectarSetup
             return b.Length > 10000 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF;
         }
 
+        // A save in HuniePop3DS's format: it starts "HPBF1".
+        static bool IsHpbf(string path)
+        {
+            byte[] head = new byte[5];
+            using (var f = File.OpenRead(path))
+                if (f.Read(head, 0, 5) != 5) return false;
+            return System.Text.Encoding.ASCII.GetString(head) == "HPBF1";
+        }
+
         // The 3ds folder made; true when it was.
         async Task<bool> MakeFiles()
         {
@@ -536,7 +545,20 @@ namespace NectarSetup
                     foreach (var (from, to) in saveFiles)
                     {
                         Directory.CreateDirectory(Path.GetDirectoryName(to));
-                        File.Copy(from, to, true);
+                        if (IsHpbf(from))
+                        {
+                            // A save in HuniePop3DS's format (the PC can't read it):
+                            // the original kept as .HPBF1, the copy converted to the
+                            // PC's format. The PC's own file is left as it is.
+                            File.Copy(from, to + ".HPBF1", true);
+                            RunResult fix = await Tool.Run(Places.Converter, new[] { "fix-save", from, to }, Path.Combine(Places.Logs, "fix-save.log"));
+                            if (fix.Code != 0) throw new Exception("Your PC save is in HuniePop3DS's format and couldn't be converted (see logs\\fix-save.log).");
+                            Say("Your PC save was in HuniePop3DS's format: converted to the PC's.");
+                        }
+                        else
+                        {
+                            File.Copy(from, to, true);
+                        }
                     }
                     // A copy under the old name there is deleted (the new one is read first anyway).
                     string old = Path.Combine(Places.Saves, "HuniePopSaveData.game");

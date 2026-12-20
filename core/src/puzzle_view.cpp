@@ -74,6 +74,9 @@ bool PuzzleView::bind(Scene* scene, Sounds* sounds, Particles* particles) {
     const char* s = "PuzzleUI/PuzzleStatus";
     std::snprintf(path, sizeof path, "%s/PuzzleStatusAffectionMeter/PuzzleStatusAffectionMeterBarContainer", s);
     meter_bar_ = scene->find_path(path);
+    std::snprintf(path, sizeof path, "%s/PuzzleStatusAffectionMeter/PuzzleStatusAffectionMeterBarContainer/PuzzleStatusAffectionMeterBar", s);
+    meter_strip_ = scene->find_path(path);
+    if (meter_strip_ >= 0) meter_strip_x_ = scene->anim(meter_strip_)->x;
     std::snprintf(path, sizeof path, "%s/PuzzleStatusAffectionMeter/PuzzleStatusAffectionMeterLabel", s);
     meter_label_ = scene->find_path(path);
     const char* r = "PuzzleUI/PuzzleStatus/PuzzleStatusResources";
@@ -964,10 +967,18 @@ void PuzzleView::sync_status(float dt) {
         const std::string label = with_commas(shown) + " / " + with_commas(g.goal());
         scene_->set_text(meter_label_, label.c_str());
     }
-    // The bar shown from the left (its mask: 452 x (1 - shown / goal)
-    // hidden from its right end at 455).
+    // The bar shown from x 3 (the PC's left mask hides 0..3) to 3 + 452 x
+    // shown / goal (its bar mask hides the rest up to 455), over the masks'
+    // height, y -2..48: the whole bar (46 tall, from its top at 0).
     const float ratio = g.goal() > 0 ? static_cast<float>(shown) / static_cast<float>(g.goal()) : 0;
-    scene_->set_clip(meter_bar_, 0, -40, 455.0f - 452.0f * (1 - ratio), 80);
+    scene_->set_clip(meter_bar_, 3, -2, 452.0f * ratio, 50);
+    // The colour strip slides left (120 units a second), back to its start
+    // after 529.
+    if (meter_strip_ >= 0) {
+        meter_slide_ += 120.0f * dt;
+        while (meter_slide_ >= 529.0f) meter_slide_ -= 529.0f;
+        if (NodeAnim* a = scene_->anim(meter_strip_)) a->x = meter_strip_x_ - meter_slide_;
+    }
     // Passion: its level (as the PC's status sets it); the roll-down's 0.
     const int passion_level = roll_ ? 0 : g.passion_level();
     if (passion_level != passion_shown_) {

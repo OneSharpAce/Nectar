@@ -13,7 +13,19 @@ namespace nectar::fs {
 namespace {
 
 bool full_path(const char* path, char* out, std::size_t capacity) {
-    int n = std::snprintf(out, capacity, "%s%s", root(), path);
+    // Each leading "../" takes the root's last folder off (resolved here:
+    // the SD card's driver needn't know ".."), e.g. another app's folder
+    // beside Nectar's.
+    const char* r = root();
+    std::size_t keep = std::strlen(r);
+    while (std::strncmp(path, "../", 3) == 0) {
+        if (keep < 2) return false; // (nothing above "/" or "")
+        std::size_t k = keep - 1;   // (the root ends with '/')
+        while (k > 0 && r[k - 1] != '/') --k;
+        keep = k; // (0: a relative root's parent, the working folder)
+        path += 3;
+    }
+    int n = std::snprintf(out, capacity, "%.*s%s", static_cast<int>(keep), r, path);
     return n > 0 && static_cast<std::size_t>(n) < capacity;
 }
 

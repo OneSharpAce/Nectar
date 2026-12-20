@@ -2,6 +2,8 @@
 
 #include "nectar/core/scene.h"
 
+#include <string>
+
 namespace nectar::core {
 namespace {
 
@@ -13,36 +15,42 @@ constexpr float kPressed = 0.8f;                   // a held box darkened
 
 void QuitMenu::hide_pieces(Scene* scene) {
     if (!scene) return;
-    for (const char* name : {"MenuBubbleL", "MenuBubbleR", "MenuLine0", "MenuLine1", "MenuButtonBg0L", "MenuButtonBg0R",
-                             "MenuButton0", "MenuButtonBg1L", "MenuButtonBg1R", "MenuButton1"}) {
-        const int n = scene->find(name);
-        if (n >= 0) scene->set_hidden(n, true);
+    for (const char* prefix : {"Menu", "Offer"}) {
+        for (const char* piece : {"BubbleL", "BubbleR", "Line0", "Line1", "ButtonBg0L", "ButtonBg0R", "Button0", "ButtonBg1L",
+                                  "ButtonBg1R", "Button1"}) {
+            const int n = scene->find((std::string(prefix) + piece).c_str());
+            if (n >= 0) scene->set_hidden(n, true);
+        }
     }
 }
 
-bool QuitMenu::open(Scene* scene) {
+bool QuitMenu::open(Scene* scene, const char* prefix) {
     close();
     if (!scene) return false;
-    const int bubble_l = scene->find("MenuBubbleL"), bubble_r = scene->find("MenuBubbleR");
+    const std::string p = prefix;
+    auto find = [&](const char* piece) { return scene->find((p + piece).c_str()); };
+    const int bubble_l = find("BubbleL"), bubble_r = find("BubbleR");
     if (bubble_l < 0 || bubble_r < 0) return false;
     bubble_[0] = bubble_l;
     bubble_[1] = bubble_r;
-    lines_[0] = scene->find("MenuLine0");
-    lines_[1] = scene->find("MenuLine1");
+    lines_[0] = find("Line0");
+    lines_[1] = find("Line1");
     button_count_ = 0;
+    // Button 0 and 1's actions: START's menu's, or the offer's.
+    const bool offer = p == "Offer";
+    const Action actions[kButtons] = {offer ? Action::LoadSave : Action::ReturnToTitle,
+                                      offer ? Action::NotNow : Action::ExitGame};
     static const struct {
         const char* left;
         const char* right;
         const char* label;
-        Action action;
-    } kKinds[kButtons] = {{"MenuButtonBg0L", "MenuButtonBg0R", "MenuButton0", Action::ReturnToTitle},
-                          {"MenuButtonBg1L", "MenuButtonBg1R", "MenuButton1", Action::ExitGame}};
-    for (const auto& k : kKinds) {
+    } kKinds[kButtons] = {{"ButtonBg0L", "ButtonBg0R", "Button0"}, {"ButtonBg1L", "ButtonBg1R", "Button1"}};
+    for (int i = 0; i < kButtons; ++i) {
         Button b;
-        b.box[0] = scene->find(k.left);
-        b.box[1] = scene->find(k.right);
-        b.label = scene->find(k.label);
-        b.action = k.action;
+        b.box[0] = find(kKinds[i].left);
+        b.box[1] = find(kKinds[i].right);
+        b.label = find(kKinds[i].label);
+        b.action = actions[i];
         if (b.box[0] >= 0 && b.box[1] >= 0 && b.label >= 0) buttons_[button_count_++] = b;
     }
     if (button_count_ == 0) return false;

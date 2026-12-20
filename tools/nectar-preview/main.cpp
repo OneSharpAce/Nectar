@@ -36,6 +36,8 @@
 // --girl-3d: the girls in 3D as one picture each, as the game draws them
 //         (layouts/girl-depth/<girl>.txt; with --eye).
 // --color path=RRGGBBAA: a colour override, as game code sets one.
+// --menu Menu|Offer: START's box or the title's HuniePop3DS offer open
+//         (core/quit_menu), with both screens' dim, as the game draws it.
 // --backdrop-top / --backdrop-bottom file.tex: drawn first, behind the scene
 //         (a console screenshot, for what the preview doesn't draw).
 // --pos name, --z name, --hit x,y: where a node is drawn, its depth, the
@@ -63,6 +65,7 @@
 #include "nectar/core/gallery_screen.h"
 #include "nectar/core/girl.h"
 #include "nectar/core/profile_app.h"
+#include "nectar/core/quit_menu.h"
 #include "nectar/core/traits_app.h"
 #include "nectar/core/tween.h"
 #include "nectar/core/girl_finder_app.h"
@@ -125,6 +128,7 @@ int main(int argc, char** argv) {
     std::string traits;  // page[:offset] (the game's code, sample levels)
     std::string app_color;
     std::string gift_column; // phone|none[,left]: the date gifts' column placed by core/gift_column.h
+    std::string menu_prefix; // Menu or Offer: that box open (core/quit_menu), as START or the title's offer opens it
     std::string settings_page; // frame[,code][,nomod]: the title's Settings on that frame's page (the game's SettingsApp)
     std::string backdrop_top, backdrop_bottom; // .tex files drawn first, behind the scene
     std::string finder; // the Girl Finder (the game's code): a letter per girl id 1..12, m met, c current,
@@ -159,6 +163,7 @@ int main(int argc, char** argv) {
         else if (k == "--show") shows.push_back(v);     // path: made active (a node the game turns on, e.g. her speech bubble)
         else if (k == "--color") colors.push_back(v);   // path=RRGGBBAA (a colour override, as game code sets it)
         else if (k == "--gift-column") gift_column = v; // phone|none[,left] (the game's core/gift_column.h)
+        else if (k == "--menu") menu_prefix = v;
         else if (k == "--settings") settings_page = v;     // frame[,code][,nomod] (the game's SettingsApp, on the title)
         else if (k == "--app-color") app_color = v;     // #rrggbb: the phone app's colour (PhoneAppColor, as the game tints it)
         else if (k == "--flipy") flips.push_back(v);    // name: mirrored top to bottom (a->sy negated, as game code does)
@@ -212,6 +217,14 @@ int main(int argc, char** argv) {
         return 1;
     }
 
+    nectar::core::QuitMenu menu;
+    if (!menu_prefix.empty()) {
+        nectar::core::QuitMenu::hide_pieces(&s);
+        if (!menu.open(&s, menu_prefix.c_str())) {
+            std::fprintf(stderr, "--menu: no %sBubbleL/R in the scene\n", menu_prefix.c_str());
+            return 1;
+        }
+    }
     for (const std::string& p : hide_prefixes) {
         for (int n = 0; n < s.node_count(); ++n) {
             const char* name = s.node_name(n);
@@ -808,10 +821,12 @@ int main(int argc, char** argv) {
     s.draw(gfx::Screen::Top);
     s.set_eye_shift(0);
     o.draw(gfx::Screen::Top);
+    menu.draw(gfx::Screen::Top);
     gfx::begin_screen(gfx::Screen::Bottom, {0, 0, 0, 255});
     draw_backdrop(backdrop_bottom, gfx::Screen::Bottom);
     s.draw(gfx::Screen::Bottom);
     o.draw(gfx::Screen::Bottom);
+    menu.draw(gfx::Screen::Bottom);
     gfx::end_frame();
     for (const std::string& h : hits) {
         // The bottom screen's button under x,y (logical px), and where each
