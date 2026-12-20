@@ -476,6 +476,9 @@ private:
     // due takes the place of the one leaving; the ending with her.
     SecretDefs secrets_;             // girls.txt secrets
     std::vector<int> tossed_items_;  // item ids tossed this daytime (Momo's bag of fish)
+    // Each girl's last line of each reaction set, kept for the game session
+    // (the PC's per-girl dialog log): (girl, reaction id, set) -> line.
+    std::map<long long, int> reaction_log_;
     bool ending_pending_ = false;    // the ending scene due
     bool alpha_mode_ = false;        // Alpha Mode, from the save (the twelfth panties): Hard locked, the alpha goals, the card's title
 
@@ -578,6 +581,7 @@ private:
         bool hiding = false;
     } notices_;
     void setup_notices();
+    void clear_notices(int type); // a kind's notices dropped (-1: all), the one up hidden
     void notify(int type, const std::string& text); // a notice, queued or shown at once
     void show_notice(const Notices::Item& item);
     void update_notices(float dt);
@@ -760,6 +764,7 @@ private:
     bool add_message(int id);
     bool has_message(int id) const;
     void commit_session(); // the session into the loaded save (as the PC writes it)
+    void convert_unique_gifts(); // a save's unique gifts as positions (older Nectars saved item ids)
     void start_travel_card(int from, int to, const std::string& from_place, const std::string& to_place, bool saved,
                            const std::string& title);
     void finish_travel_load();
@@ -845,7 +850,6 @@ private:
         int bubble_node = -1, label_node = -1;
         unsigned details = 0;
         std::vector<int> recent_quizzes, recent_questions;
-        std::map<long long, int> reaction_log; // (reaction id, set) -> line
     };
     Talk talk_state_;
     void load_talk();                            // talk.txt for her (at her load)
@@ -913,7 +917,9 @@ private:
         int money_ticked = 0;
     };
     HerStats her_;
-    float reward_multiplier() const; // (1 + unique gifts 0.5) (1 + inebriation 0.1)
+    // A reward of hers: base x (1 + unique gifts x 0.5) x (1 + inebriation x
+    // 0.1), multiplied in that order and rounded as the PC's (halves to even).
+    int her_reward(float base) const;
     void add_hunie(int amount);      // the player's hunie, the label counting up, the reward at her
     void update_hunie_label(float dt);
     void set_money(int money); // the player's money: clamped, the label counting to it

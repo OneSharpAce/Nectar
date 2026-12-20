@@ -2,6 +2,7 @@
 
 #include "nectar/platform/platform.h"
 
+#include <algorithm>
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
@@ -207,6 +208,10 @@ bool parse_girls(const char* text, std::size_t size, std::vector<GirlDef>* out) 
             if (index == static_cast<int>(g.pieces.size())) g.pieces.push_back(std::move(p));
         }
     });
+    // In id order, as the PC's list of girls (its loops over every girl:
+    // photo texts, the Store's unique gifts before their shuffle, secret
+    // girls).
+    std::stable_sort(out->begin(), out->end(), [](const GirlDef& a, const GirlDef& b) { return a.id < b.id; });
     return !out->empty();
 }
 

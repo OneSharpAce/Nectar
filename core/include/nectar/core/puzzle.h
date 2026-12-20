@@ -156,7 +156,6 @@ struct PuzzleSetup {
     int goal = 100;                    // puzzle_affection_goal() (the tutorial's 100, the bonus round's own)
     PuzzleDifficulty difficulty = PuzzleDifficulty::Normal;
     int trail_limit = 12;              // the trail limit by Particle Limit: 12, 6 or 0
-    int total_relationship_levels = 0; // every girl's relationship level, added up (the money)
     // Nectar's Puzzle Cheats (Nectar's own Settings frame, not the PC's):
     // the moves never go down, the sentiment stays at its top, the passion
     // at its top level from the start.
@@ -182,7 +181,7 @@ struct PuzzleGoalGirl {
 };
 int puzzle_affection_goal(const std::vector<PuzzleGoalGirl>& girls, int her_level, PuzzleDifficulty difficulty,
                           bool alpha_mode = false, int alpha_wins = 0);
-int puzzle_bonus_goal(int girls_maxed); // 500 + 25 x the girls at the top level
+int puzzle_bonus_goal(int panties_won); // 500 + 25 x the girls whose panties you've won
 // The bonus round's sounds (as a counted trail lands on her): the set
 // by the meter's quarter of the goal (0..3), one up or down at random
 // (`offset` -1..1: Random.Range(n - 1, n + 2)), clamped to 0..3.
@@ -320,7 +319,10 @@ public:
     bool bonus_round() const { return bonus_round_; }
     bool tutorial_locked() const { return tutorial_locked_; }
     int combo() const { return combo_; }
-    int money_reward() const;           // the date's money reward
+    // The date's money reward, from every girl's relationship levels past
+    // the first, added up (the PC reads them as it pays: after the date's
+    // level up).
+    int money_reward(int total_relationship_levels) const;
     bool slide_guides() const { return state_ == PuzzleState::Moving; }
     int move_from() const { return move_from_; }
     bool interactive() const { return interactive_; }  // the board takes touches
@@ -341,8 +343,22 @@ public:
     // from then; turned off, the meters go on from where they are.
     void set_cheats(bool unlimited_moves, bool max_sentiment, bool instant_passion);
     float lifetime() const { return lifetime_; }
+    // Her match lines (the PC's dialog trigger at a match): called at the
+    // match, before its new tokens, with the line set's index (0 a good
+    // match, 1 a broken-heart one), so the line's random draw comes where
+    // the PC's does. Without a hook: Event::Kind::Dialog.
+    void set_dialog_hook(void (*hook)(void* context, int index), void* context) {
+        dialog_hook_ = hook;
+        dialog_context_ = context;
+    }
 
 private:
+    void dialog(int index) {
+        if (dialog_hook_) dialog_hook_(dialog_context_, index);
+        else emit(ev(Event::Kind::Dialog, -1, index));
+    }
+    void (*dialog_hook_)(void* context, int index) = nullptr;
+    void* dialog_context_ = nullptr;
     struct Square {
         int token = -1, temp = -1;
     };
@@ -463,6 +479,10 @@ private:
 
     PuzzleSetup setup_;
     UnityRandom* random_;
+    // The groups' shuffles (a limit kept, new tokens' matches): the PC's own
+    // random there, not Unity's, so the game's draws (the next tokens) go
+    // on as the PC's.
+    UnityRandom shuffle_random_{0x5EEDu};
     bool tutorial_ = false, bonus_round_ = false;
     std::vector<std::vector<int>> tutorial_grid_;  // def indexes per column
     bool tutorial_started_ = false, tutorial_finished_ = false, tutorial_locked_ = false, tutorial_move_made_ = false;

@@ -26,6 +26,7 @@ enum class GameText : std::uint16_t {
     Pleasure, Affection, Passion, Sentiment,
     NotGoodTimeToTravel, NoGirlsYet, StandardBuild,
     FoodType, NutritionValue, AlcoholicValue, GiftValue, SentimentNeeded, InStock, SaveData,
+    HairstyleEnd, CantOrderWhileDatingTagged, StrayCatsHint,
     Count
 };
 
@@ -95,6 +96,9 @@ inline constexpr GameTextEntry kGameTexts[] = {
     {"SentimentNeeded", 0xBEBA85B5u, 18, false},
     {"InStock", 0xB1521E12u, 9, false},
     {"SaveData", 0x41B30C59u, 11, false},
+    {"HairstyleEnd", 0xC439E55Bu, 12, false},
+    {"CantOrderWhileDatingTagged", 0xF5A54270u, 33, false},
+    {"StrayCatsHint", 0xA4398571u, 60, false},
 };
 static_assert(sizeof kGameTexts / sizeof kGameTexts[0] == static_cast<std::size_t>(GameText::Count),
               "kGameTexts must list every GameText");

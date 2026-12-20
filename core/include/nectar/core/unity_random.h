@@ -4,9 +4,13 @@
 // like Unity's InitState. The girls' blinks and extras, the puzzle and the
 // particles draw from it.
 
+#include <cmath>
 #include <cstdint>
 
 namespace nectar::core {
+
+// Mathf.RoundToInt: to the nearest, halves to even (82.5 -> 82, 83.5 -> 84).
+inline int unity_round_to_int(float v) { return static_cast<int>(std::nearbyint(v)); }
 
 class UnityRandom {
 public:

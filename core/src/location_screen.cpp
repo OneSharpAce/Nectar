@@ -304,6 +304,11 @@ bool LocationScreen::open_game(int slot, char* error, std::size_t error_size) {
         std::snprintf(error, error_size, "slot %d isn't started", slot + 1);
         return false;
     }
+    // A new game session, as the PC's save load: nothing remembered from the
+    // last one (its tossed items, her last lines).
+    tossed_items_.clear();
+    reaction_log_.clear();
+    convert_unique_gifts();
     tutorial_complete_ = s.tutorial_complete;
     tutorial_step_ = s.tutorial_step;
     phone_unlocked_ = s.cellphone_unlocked;
@@ -346,6 +351,41 @@ bool LocationScreen::open_game(int slot, char* error, std::size_t error_size) {
     fade_ = 0; // the card's own black covers both screens
     platform::log("game: slot %d at %s (%s), the card first", slot + 1, location_->name.c_str(), kDaytimes[daytime_]);
     return true;
+}
+
+void LocationScreen::convert_unique_gifts() {
+    // Her unique gifts as the PC saves them: positions in her unique gift
+    // list (0..), once each. Nectar 1.0.3 and older saved item ids there:
+    // those become their positions (anything else is dropped).
+    save::SaveGame& game = store_->game();
+    if (girls_.empty()) { // (the girls not read yet: the first game this run)
+        std::vector<char> text;
+        std::uint32_t got = 0;
+        char path[96];
+        std::snprintf(path, sizeof path, "%s/girls.txt", Scene::content_dir());
+        if (!read_text_file(path, &text, &got) || !parse_girls(text.data(), got, &girls_)) return;
+    }
+    for (const GirlDef& g : girls_) {
+        save::SaveGame::GirlState st;
+        if (!game.girl_state(slot_, g.id, &st)) continue;
+        std::vector<int> fixed;
+        bool changed = false;
+        for (int u : st.unique_gift_positions) {
+            int pos = u >= 0 && u < static_cast<int>(g.unique_gift_list.size()) ? u : -1;
+            if (pos < 0) {
+                for (std::size_t k = 0; k < g.unique_gift_list.size(); ++k) {
+                    if (g.unique_gift_list[k] == u) pos = static_cast<int>(k);
+                }
+                changed = true;
+            }
+            if (pos >= 0 && std::find(fixed.begin(), fixed.end(), pos) == fixed.end()) fixed.push_back(pos);
+            else changed = true;
+        }
+        if (!changed) continue;
+        game.set_girl_list(slot_, g.id, "uniqueGifts", fixed);
+        platform::log("save: %s's unique gifts saved as item ids: now their positions (%d)", g.name.c_str(),
+                      static_cast<int>(fixed.size()));
+    }
 }
 
 void LocationScreen::finish_game_load() {
@@ -638,10 +678,11 @@ void LocationScreen::new_game() {
     const int potions = store_->bonus_love_potions();
     if (potions > 0) {
         std::vector<save::SaveGame::ItemEntry> inv = game.item_list(slot_, "inventory");
+        // Each into the last empty slot, as the PC adds them (from the end).
         int given = 0;
-        for (auto& e : inv) {
+        for (auto e = inv.rbegin(); e != inv.rend(); ++e) {
             if (given >= potions) break;
-            if (e.item == 0 && e.present == 0) e.item = kLovePotion, ++given;
+            if (e->item == 0) e->item = kLovePotion, ++given;
         }
         game.set_item_list(slot_, "inventory", inv);
     }
@@ -732,17 +773,16 @@ void LocationScreen::start_puzzle() {
     setup.trail_limit = settings_->particles == ParticleLimit::Low ? 0 : settings_->particles == ParticleLimit::Medium ? 6 : 12;
     // The affection goal and the money's levels.
     std::vector<PuzzleGoalGirl> goal_girls;
-    int her_level = 1, levels = 0, maxed = 0;
+    // (The bonus round's goal: the PC's count of girls whose panties you've won.)
+    int her_level = 1, panties_won = 0;
     for (const GirlDef& g : girls_) {
         save::SaveGame::GirlState st;
         if (!game.girl_state(slot_, g.id, &st)) continue;
         goal_girls.push_back({st.met_status == kMetStatusMet, st.relationship_level});
-        if (st.met_status == kMetStatusMet) levels += st.relationship_level;
-        if (st.relationship_level >= 5) ++maxed;
+        if (st.got_panties) ++panties_won;
         if (girl_def_ && g.id == girl_def_->id) her_level = st.relationship_level;
     }
-    setup.total_relationship_levels = levels;
-    setup.goal = location_->bonus_round ? puzzle_bonus_goal(maxed)
+    setup.goal = location_->bonus_round ? puzzle_bonus_goal(panties_won)
                                         : puzzle_affection_goal(goal_girls, her_level, setup.difficulty, alpha_mode_, game.slot_int(slot_, "alphaModeWins"));
     if (!tutorial_complete_) setup.goal = 100; // (the tutorial's goal, any difficulty)
     puzzle_last_us_ = puzzle_worst_us_ = puzzle_start_us_ = 0;
@@ -752,6 +792,17 @@ void LocationScreen::start_puzzle() {
     if (!puzzle_.start(setup, &random_, *location_, daytime_, error, sizeof error)) {
         platform::log("puzzle: %s", error);
         return;
+    }
+    // Her match lines picked at the match, as the PC's (their random draw
+    // before the new tokens'): for a good match when she isn't talking,
+    // for a broken-heart match (index 1) at once.
+    if (PuzzleGame* g = puzzle_.game()) {
+        g->set_dialog_hook(
+                [](void* self, int index) {
+                    auto* s = static_cast<LocationScreen*>(self);
+                    if (index == 1 || !s->talk_state_.active) s->say_alone(s->talk_.match_token, index);
+                },
+                this);
     }
     // The bottom row down meanwhile (the date's column has the gifts).
     show_gifts(false);
@@ -781,8 +832,8 @@ void LocationScreen::update_puzzle(float dt, const input::State& in) {
         switch (e.kind) {
         case K::Complete: {
             PuzzleGame* g = puzzle_.game();
-            platform::log("puzzle: done, %s, %d / %d affection, %d moves left, %d munie; its worst frame %.1f ms (cpu %s)",
-                          g->victorious() ? "won" : "lost", g->affection(), g->goal(), g->moves(), g->money_reward(),
+            platform::log("puzzle: done, %s, %d / %d affection, %d moves left; its worst frame %.1f ms (cpu %s)",
+                          g->victorious() ? "won" : "lost", g->affection(), g->goal(), g->moves(),
                           puzzle_worst_us_ / 1000.0, platform::fast_cpu() ? "fast" : "slow");
             puzzle_last_us_ = puzzle_worst_us_ = puzzle_start_us_ = 0;
             date_complete();
@@ -822,10 +873,7 @@ void LocationScreen::update_puzzle(float dt, const input::State& in) {
                 talk_step();
             }
             break;
-        case K::Dialog:
-            // Her match-token line set: her line for a good match
-            // when she isn't talking; for a broken-heart match (index 1) at once.
-            if (e.index == 1 || !talk_state_.active) say_alone(talk_.match_token, e.index);
+        case K::Dialog: // (her match lines: the dialog hook, at the match)
             break;
         case K::AbilityDone:
             if (PuzzleGame* g = puzzle_.game()) {
@@ -1129,7 +1177,7 @@ void LocationScreen::ask_on_date() {
         t.standalone_passive = !(r && r->skippable);
         read_line(*line);
     };
-    if (her.appetite == 0) {
+    if ((her_.loaded ? her_.appetite : her.appetite) == 0) { // (her live appetite: a talk lowers it before the save has it)
         line_alone(talk_.hungry, "she's hungry");
         return;
     }
@@ -1342,8 +1390,16 @@ void LocationScreen::date_complete() {
     } else if (!date_.victory) {
         game.set_slot_int(slot_, "failureDateCount", game.slot_int(slot_, "failureDateCount") + 1);
     }
-    // The date's money reward (the tutorial's 1000).
-    date_.money = date_.tutorial ? 1000 : g->money_reward();
+    // The date's money reward (the tutorial's 1000), from every girl's
+    // levels past the first, added up now: after the level up, as the PC
+    // pays it.
+    int levels = 0;
+    for (const GirlDef& gd : girls_) {
+        save::SaveGame::GirlState st;
+        if (game.girl_state(slot_, gd.id, &st)) levels += st.relationship_level - 1 > 0 ? st.relationship_level - 1 : 0;
+    }
+    date_.money = date_.tutorial ? 1000 : g->money_reward(levels);
+    platform::log("date: %d munie (the girls' levels past the first: %d)", date_.money, levels);
     puzzle_.begin_end(date_.victory);
     if (g->bonus_round()) bonus_sounds(4); // her last sound, as the PC's complete notifier shows
 }
@@ -1444,6 +1500,29 @@ void LocationScreen::add_to_collection(int item) {
     }
     her.collection.push_back(index);
     game.set_girl_list(slot_, girl_def_->id, "collection", her.collection);
+    // Every third item in her collection (3, 6, 9...): one of her locked
+    // hairstyles at random unlocked, with its notice, as the PC's.
+    save::SaveGame::GirlLook look;
+    if (her.collection.size() % 3 != 0 || !game.girl_look(slot_, girl_def_->id, &look)) return;
+    std::vector<int> locked;
+    for (int h = 0; h < static_cast<int>(girl_def_->hairstyles.size()); ++h) {
+        bool unlocked = false;
+        for (int u : look.hairstyles) unlocked = unlocked || u == h;
+        if (!unlocked) locked.push_back(h);
+    }
+    if (locked.empty()) return;
+    const int pick = locked[static_cast<std::size_t>(random_.range(0, static_cast<int>(locked.size())))];
+    look.hairstyles.push_back(pick);
+    game.set_girl_list(slot_, girl_def_->id, "hairstyles", look.hairstyles);
+    platform::log("collection: %s's hairstyle %d unlocked (%d items)", girl_def_->name.c_str(), pick,
+                  static_cast<int>(her.collection.size()));
+    // (The notice needs its ending from the player's files: files from an
+    // older Setup have none, and then it's left out.)
+    const std::string end = game_text(GameText::HairstyleEnd);
+    if (!end.empty() && pick < static_cast<int>(girl_def_->hairstyle_names.size())) {
+        notify(2, game_text(GameText::Unlocked) + possessive(girl_def_->name) + " \"" +
+                          girl_def_->hairstyle_names[static_cast<std::size_t>(pick)] + end);
+    }
 }
 
 void LocationScreen::remove_item(int item) {
@@ -1534,9 +1613,9 @@ bool LocationScreen::give_item(int slot) {
             // Her tolerance (her alcohol tolerance: low 1.33, normal 1,
             // high 0.66, insanely high 0.33; Mathf.RoundToInt).
             int n = it->value;
-            if (d.alcohol_tolerance == 0) n = static_cast<int>(std::lround(static_cast<float>(n) * 1.33f));
-            else if (d.alcohol_tolerance == 2) n = static_cast<int>(std::lround(static_cast<float>(n) * 0.66f));
-            else if (d.alcohol_tolerance == 3) n = static_cast<int>(std::lround(static_cast<float>(n) * 0.33f));
+            if (d.alcohol_tolerance == 0) n = unity_round_to_int(static_cast<float>(n) * 1.33f);
+            else if (d.alcohol_tolerance == 2) n = unity_round_to_int(static_cast<float>(n) * 0.66f);
+            else if (d.alcohol_tolerance == 3) n = unity_round_to_int(static_cast<float>(n) * 0.33f);
             her_.inebriation = clamp12(her_.inebriation + n);
             game.set_girl_int(slot_, d.id, "inebriation", her_.inebriation);
             trail = trail_at(puzzle_abilities_.drink_trail);
@@ -1544,7 +1623,7 @@ bool LocationScreen::give_item(int slot) {
             if (it->id == d.fav_drink_item) {
                 // Her favourite: hunie, 180 and 180 more a unique gift of hers.
                 const int hunie = 180 + 180 * her.unique_gifts;
-                her_.hunie += hunie;
+                her_.hunie = her_.hunie + hunie > 99999 ? 99999 : her_.hunie + hunie; // (the PC's hunie: 99,999 at most)
                 extra = "+" + std::to_string(hunie) + game_text(GameText::Hunie);
                 if (const PuzzleTokenDef::Trail* gift = trail_at(puzzle_abilities_.gift_trail); gift && !trail) trail = gift;
             }
@@ -1597,8 +1676,8 @@ bool LocationScreen::give_item(int slot) {
         }
         if (taken) {
             // Hunie: its value x 100, a tenth more a point of her drunkenness.
-            const int hunie = static_cast<int>(std::lround(static_cast<float>(it->value * 100) * (1.0f + static_cast<float>(her_.inebriation) * 0.1f)));
-            her_.hunie += hunie;
+            const int hunie = unity_round_to_int(static_cast<float>(it->value * 100) * (1.0f + static_cast<float>(her_.inebriation) * 0.1f));
+            her_.hunie = her_.hunie + hunie > 99999 ? 99999 : her_.hunie + hunie; // (the PC's hunie: 99,999 at most)
             add_to_collection(it->id);
             trail = trail_at(puzzle_abilities_.gift_trail);
             label = "+" + std::to_string(hunie) + game_text(GameText::Hunie);
@@ -1620,9 +1699,18 @@ bool LocationScreen::give_item(int slot) {
             what = "not her unique gift";
         }
         if (taken) {
-            her.unique_gift_ids.push_back(it->id);
-            game.set_girl_list(slot_, d.id, "uniqueGifts", her.unique_gift_ids);
-            her_.unique_gifts = static_cast<int>(her.unique_gift_ids.size());
+            // Her unique gifts as the PC keeps them: the item's position in
+            // her unique gift list, once (an item not in it isn't added).
+            int pos = -1;
+            for (std::size_t k = 0; k < d.unique_gift_list.size(); ++k) {
+                if (d.unique_gift_list[k] == it->id) pos = static_cast<int>(k);
+            }
+            const auto& had = her.unique_gift_positions;
+            if (pos >= 0 && std::find(had.begin(), had.end(), pos) == had.end()) {
+                her.unique_gift_positions.push_back(pos);
+                game.set_girl_list(slot_, d.id, "uniqueGifts", her.unique_gift_positions);
+            }
+            her_.unique_gifts = static_cast<int>(her.unique_gift_positions.size());
             add_to_collection(it->id);
             trail = trail_at(puzzle_abilities_.unique_trail);
         }
@@ -1715,6 +1803,7 @@ bool LocationScreen::give_item(int slot) {
     } else if (sounds_) {
         sounds_->play_ui("UIGirl.itemGiveFailureSound");
     }
+    refresh_menu(); // (the PC refreshes the menu after every gift: its counts and her hunie)
     return taken;
 }
 
@@ -1782,6 +1871,10 @@ void LocationScreen::start_reveal() {
     // place, the clock and the music as they are (no departure: nothing
     // rolls, nothing is saved). Her art loads between frames, then she
     // slides in (update_travel's Reveal).
+    // This session's state into the save first (the PC's player data lives
+    // on through a reveal: the hunie, the money and the girl leaving's talk
+    // as they are now, not as the last save point had them).
+    commit_session();
     Travel& v = travel_;
     v.state = Travel::State::Reveal;
     v.t = 0;
@@ -3435,8 +3528,15 @@ void LocationScreen::fill_item_bubble(const ItemDef& it) {
     scene_.set_text(name, it.name.c_str());
     scene_.set_text(kind, type);
     // The item tooltip: the description's colour tags flattened onto 545454
-    // (its "[[Hunie]hunie]" in the PC's pink, and the like).
-    scene_.set_text(desc, flatten_color_bunches(it.desc, "545454").c_str());
+    // (its "[[Hunie]hunie]" in the PC's pink, and the like). The bag of
+    // fish's, while Momo is locked: the PC's hint at how she's met.
+    std::string description = it.desc;
+    if (it.type == 2 /* a gift */ && it.id == secrets_.bag_of_fish && mode_ == Mode::Game && slot_ >= 0 && secrets_.cat > 0) {
+        save::SaveGame::GirlState st;
+        const char* hint = game_text(GameText::StrayCatsHint);
+        if (hint[0] && store_->game().girl_state(slot_, secrets_.cat, &st) && st.met_status == kMetStatusLocked) description = hint;
+    }
+    scene_.set_text(desc, flatten_color_bunches(description, "545454").c_str());
     scene_.set_color_override(name, hex_color(col[0]));
     scene_.set_color_override(kind, hex_color(col[1]));
     scene_.set_color_override(desc, hex_color(0x545454));
@@ -3536,8 +3636,9 @@ void LocationScreen::setup_menu() {
 }
 
 void LocationScreen::refresh_menu() {
-    // The buttons' subtitles and enabled states, from the save (the PC's
-    // live values).
+    // The buttons' subtitles and enabled states, from the live values as
+    // the PC's (this session's inventory, Store and her stats; the rest as
+    // saved).
     Menu& m = menu_;
     const save::SlotSummary s = store_->game().slot(slot_);
     save::SaveGame::GirlState her;
@@ -3546,8 +3647,7 @@ void LocationScreen::refresh_menu() {
         char t[48] = "";
         switch (m.subtitle[i]) {
             case 0: { // talk with her
-                const float hunie = 50.0f * (1.0f + her.unique_gifts * 0.5f) * (1.0f + her.inebriation * 0.1f);
-                std::snprintf(t, sizeof t, "+%d Hunie", static_cast<int>(std::lround(hunie)));
+                std::snprintf(t, sizeof t, "+%d Hunie", her_.loaded ? her_reward(50.0f) : 50);
                 break;
             }
             case 1: // ask on a date (disabled once she's been dated today)
@@ -3561,10 +3661,14 @@ void LocationScreen::refresh_menu() {
                 }
                 break;
             case 2: // view the inventory (30 slots)
-                std::snprintf(t, sizeof t, "%d%% Full", store_->game().inventory_count(slot_) * 100 / 30);
+            {
+                int full = 0;
+                for (const ItemEntry& e : inventory_) full += e.item != 0 ? 1 : 0;
+                std::snprintf(t, sizeof t, "%d%% Full", full * 100 / 30);
+            }
                 break;
             case 3: { // the Girl Finder: met girls somewhere in 6 hours, and unknown ones
-                const int later = s.minutes + 360;
+                const int later = game_minutes_ + 360;
                 const int weekday = save::weekday(later, true);
                 const int daytime = static_cast<int>(save::daytime(later));
                 int n = 0;
@@ -3584,7 +3688,8 @@ void LocationScreen::refresh_menu() {
                 break;
             }
             case 5: { // shop for her
-                const int n = store_->game().store_in_stock(slot_);
+                int n = 0; // (the gifts tab)
+                for (int k = 0; k < Store::kItems; ++k) n += store_lists_[0][k].sold_out ? 0 : 1;
                 if (n > 0) std::snprintf(t, sizeof t, "%d%s", n, game_text(GameText::InStock));
                 else std::snprintf(t, sizeof t, "%s", game_text(GameText::OutOfStock));
                 break;
@@ -3896,7 +4001,8 @@ void LocationScreen::show_messages(bool shown) {
             list.push_back(std::move(e));
         }
         messages_app_.fill(list);
-        for (save::SaveGame::MessageEntry& m : messages_) m.viewed = true;
+        // Read: the ones shown (the newest 20), as the PC marks them.
+        for (std::size_t k = 0; k < messages_.size() && k < 20; ++k) messages_[k].viewed = true;
         refresh_message_alert();
         platform::log("messages: %d shown", static_cast<int>(list.size()));
     }
@@ -3957,8 +4063,8 @@ void LocationScreen::update_messages(float dt, const input::State& in) {
 void LocationScreen::refresh_message_alert() {
     // The top bar's message alert: on while any text is unread.
     MessageAlert& a = alert_;
-    bool unread = false; // any text unread (the PC: the newest; Nectar's own)
-    for (const save::SaveGame::MessageEntry& m : messages_) unread = unread || !m.viewed;
+    bool unread = false; // any text Messages shows (the newest 20) unread (the PC: the newest; Nectar's own)
+    for (std::size_t k = 0; k < messages_.size() && k < 20; ++k) unread = unread || !messages_[k].viewed;
     if (unread == a.active) return;
     a.active = unread;
     a.pulsing = false;
@@ -4120,6 +4226,7 @@ constexpr float kFinderHalfW = 74 * 0.62f * 0.568008f, kFinderHalfH = 81 * 0.62f
 // Kyu's tips (message ids) sent on the way (the departure).
 constexpr int kTipRelationship = 42, kTipNightDrinks = 41, kTipEnding = 43;
 constexpr int kTipFirstDate = 38, kTipSecondDate = 39; // Kyu's texts after the first two dates
+constexpr int kTipHungry = 40; // Kyu's text when a talk leaves her hungry
 } // namespace
 
 int LocationScreen::girl_place_at(const GirlDef& g, int met_status, int minutes) const {
@@ -4318,7 +4425,8 @@ void LocationScreen::fill_profile() {
     src.censored = !store_->uncensored();
     src.female = game_gender_ == 1;
     src.ending_shown = playing && game.slot_bool(slot_, "endingSceneShown");
-    src.can_buy = src.ending_shown && !inventory_full() && (her_.hunie >= kOrderHunie || (settings_->cheats & kCheatUnlimitedHunie));
+    // (Not on a date: the PC orders only outside one.)
+    src.can_buy = src.ending_shown && !in_date() && !inventory_full() && (her_.hunie >= kOrderHunie || (settings_->cheats & kCheatUnlimitedHunie));
     profile_app_.fill(ProfileApp::make_data(src));
 }
 
@@ -4389,7 +4497,9 @@ void LocationScreen::order_item(int slot) {
     her_.count_t = 0;
     her_.count_seconds = 2.5f;
     if (sounds_) sounds_->play_ui("GirlProfileCellApp.orderItemSound");
-    // (No notice here: the PC's present-received notice isn't shown.)
+    // One of the PC's three present notices, at random.
+    static const GameText kPresentNotices[3] = {GameText::PresentReceived, GameText::PresentSent, GameText::PresentArrived};
+    notify(1, game_text(kPresentNotices[random_.range(0, 3)]));
     platform::log("profile: ordered item %d (%d hunie left)", id, her_.hunie);
     fill_profile();
 }
@@ -4515,7 +4625,8 @@ void LocationScreen::update_profile(float dt, const input::State& in_raw) {
                         // The item tooltip for a collection item after the
                         // ending: its value, then whether it can be ordered,
                         // flattened in the value's colour (A16799), the label white.
-                        const char* line = inventory_full() ? game_text(GameText::InventoryFullTagged)
+                        const char* line = in_date() ? game_text(GameText::CantOrderWhileDatingTagged)
+                                           : inventory_full() ? game_text(GameText::InventoryFullTagged)
                                            : her_.hunie >= kOrderHunie || (settings_->cheats & kCheatUnlimitedHunie)
                                                ? game_text(GameText::ClickToOrderTagged)
                                                : game_text(GameText::NotEnoughHunieTagged);
@@ -4785,6 +4896,7 @@ void LocationScreen::depart() {
     // takes the place of the one leaving (the PC's reveal): no
     // travel, the music on.
     travel_.reveal_girl = -1;
+    if (mode_ == Mode::Game && location_ && location_->type == 0) clear_notices(-1); // (the PC's travel from a normal place)
     if (mode_ == Mode::Game && location_ && location_->type == 0) {
         const LocationDef* dest = location_def(travel_.location);
         if (dest && dest->type == 0) travel_.reveal_girl = secret_girl_due_now();
@@ -4978,9 +5090,10 @@ void LocationScreen::roll_store_list(int tab) {
             save::SaveGame::GirlState st;
             if (!game.girl_state(slot_, g.id, &st)) continue;
             if (g.secret && st.met_status != kMetStatusMet) continue;
-            for (int id : g.unique_gift_list) {
+            for (std::size_t k = 0; k < g.unique_gift_list.size(); ++k) {
+                const int id = g.unique_gift_list[k];
                 bool given = false;
-                for (int u : st.unique_gift_ids) given = given || u == id;
+                for (int u : st.unique_gift_positions) given = given || u == static_cast<int>(k);
                 if (!have(id) && !given) {
                     list.push_back(id);
                     break;
@@ -5084,7 +5197,7 @@ void LocationScreen::commit_session() {
         game.set_girl_list(slot_, girl_def_->id, "recentQuizzes", talk_state_.recent_quizzes);
         game.set_girl_list(slot_, girl_def_->id, "recentQuestions", talk_state_.recent_questions);
     }
-    if (!game.set_messages(slot_, messages_)) platform::log("save: the texts couldn't be written (none in the save to copy)");
+    if (!game.set_messages(slot_, messages_)) platform::log("save: the texts couldn't be written (no such slot)");
     // Her profile's style picks (her saved hairstyle and outfit).
     for (const StylePick& p : style_picks_) {
         if (p.hairstyle >= 0) game.set_girl_int(slot_, p.girl, "hairstyle", p.hairstyle);
@@ -6429,6 +6542,11 @@ void LocationScreen::show_app(int app) {
     // Another app leaves her profile (the Girls app's list when it's back).
     if (app != kGirlsApp) profile_ = false;
     phone_app_ = app;
+    // An app opened clears its kind of notices, queued and showing (the PC's
+    // Girls list and profile: the profile ones; Inventory; Messages).
+    if (app == kGirlsApp) clear_notices(2);
+    else if (app == kInventoryApp) clear_notices(1);
+    else if (app == kMessagesApp) clear_notices(0);
     // The apps that write the shared note box (CellAppError: the Girls grid
     // and Messages hide it as they go, the finder writes its own notes)
     // first, the finder and the date's NotOnDate note last
@@ -6661,6 +6779,7 @@ void LocationScreen::close_phone() {
     }
     p.settings_pressed = -1;
     refresh_bottom_row(); // the gifts again
+    if (mode_ == Mode::Game && girl_def_) refresh_menu(); // (its counts as the phone left them, as the PC's)
     scene_.set_sprite_id(p.tab, -1);
     if (sounds_) {
         sounds_->play_ui("UICellPhone.closeSound");
@@ -6897,8 +7016,8 @@ void LocationScreen::press_menu(int i) {
     if (menu_.action[i] == 1) ask_on_date(); // ask her out
     // An app, her profile, the Store: the phone opened on the app
     // (the PC sets the app, then opens it). The PC's buttons in their
-    // order: View Inventory, Girl Finder (an app), Check Profile (her
-    // profile in the Girls app), Purchase Gifts (the Store).
+    // order: the inventory, the Girl Finder (an app), her profile (in the
+    // Girls app), the Store.
     const int action = menu_.action[i];
     if ((action == 3 || action == 4 || action == 5) && phone_.root >= 0 && phone_.state == Phone::State::Closed) {
         static constexpr int kButtonApp[Menu::kButtons] = {-1, -1, kInventoryApp, 0, 1, 4};
@@ -6910,6 +7029,9 @@ void LocationScreen::press_menu(int i) {
                 profile_app_.set_tab(ProfileApp::kPreferences);
             } else if (kButtonApp[i] == kGirlsApp) {
                 profile_ = false;
+            } else if (kButtonApp[i] == kStoreApp) {
+                shop_.tab = 0; // (the menu's Store button: the Store on its gifts tab, as the PC's)
+                refresh_store();
             }
             phone_app_ = kButtonApp[i];
             open_phone();
@@ -7045,13 +7167,14 @@ const TalkLine* LocationScreen::reaction_line(int id, int set, int line) {
     const std::vector<TalkLine>& lines = r->sets[static_cast<std::size_t>(index)];
     if (lines.empty()) return nullptr;
     if (line >= 0 && line < static_cast<int>(lines.size())) return &lines[static_cast<std::size_t>(line)];
-    const long long key = static_cast<long long>(id) * 1000 + index;
+    const long long girl = girl_def_ ? girl_def_->id : 0;
+    const long long key = (girl * 100000 + id) * 1000 + index;
     std::vector<int> pick;
     for (int i = 0; i < static_cast<int>(lines.size()); ++i) pick.push_back(i);
-    const auto logged = talk_state_.reaction_log.find(key);
-    if (logged != talk_state_.reaction_log.end() && pick.size() > 1) pick.erase(pick.begin() + logged->second);
+    const auto logged = reaction_log_.find(key);
+    if (logged != reaction_log_.end() && pick.size() > 1) pick.erase(pick.begin() + logged->second);
     const int chosen = pick[static_cast<std::size_t>(random_.range(0, static_cast<int>(pick.size())))];
-    talk_state_.reaction_log[key] = chosen;
+    reaction_log_[key] = chosen;
     return &lines[static_cast<std::size_t>(chosen)];
 }
 
@@ -7066,6 +7189,11 @@ void LocationScreen::start_talk() {
     // lock for her lines, its new one replaces hers; a scene hides the menu.)
     if (!girl_def_ || talk_.scenes.empty() || (t.active && !t.standalone) || travel_.state != Travel::State::None) return;
     cut_line();
+    // Every talk counted, hungry or not (the PC's chat session count).
+    {
+        save::SaveGame& game = store_->game();
+        game.set_slot_int(slot_, "chatSessionCount", game.slot_int(slot_, "chatSessionCount") + 1);
+    }
     if (her_.appetite < kTalkAppetite) {
         const TalkReaction* hungry = talk_.reaction(talk_.hungry);
         const TalkLine* line = reaction_line(talk_.hungry, 0);
@@ -7106,15 +7234,23 @@ void LocationScreen::start_talk() {
         }
         return false;
     };
-    // The PC's list order: queries, then quizzes, then questions.
+    // The PC's list order: queries, then quizzes, then questions. A query
+    // goes in three times, six once the ending's been shown and you have her
+    // panties.
+    int query_copies = 3;
+    {
+        save::SaveGame::GirlState her;
+        save::SaveGame& game = store_->game();
+        if (girl_def_ && game.girl_state(slot_, girl_def_->id, &her) && her.got_panties && game.slot_bool(slot_, "endingSceneShown")) {
+            query_copies = 6;
+        }
+    }
     std::vector<const TalkScene*> list;
     for (TalkScene::Kind kind : {TalkScene::Kind::Query, TalkScene::Kind::Quiz, TalkScene::Kind::Question}) {
         for (const TalkScene& s : talk_.scenes) {
             if (s.kind != kind) continue;
             if (kind == TalkScene::Kind::Query) {
-                // (Three times, the PC's count before the ending; its six
-                // after her ending scene with her panties isn't applied.)
-                if (any(s)) list.insert(list.end(), 3, &s);
+                if (any(s)) list.insert(list.end(), query_copies, &s);
             } else if (kind == TalkScene::Kind::Quiz) {
                 if (all(s) && !recent(t.recent_quizzes, s.index)) list.push_back(&s);
             } else if (all(s) && !recent(t.recent_questions, s.index)) {
@@ -7144,7 +7280,9 @@ void LocationScreen::start_talk() {
     t.stack.push_back({&scene.steps, -1});
     menu_.out_t = 0;
     talk_step();
-    add_hunie(static_cast<int>(std::lround(kTalkHunie * reward_multiplier())));
+    add_hunie(her_reward(kTalkHunie));
+    // Left hungry by it (appetite under 2): Kyu's text about feeding her, once.
+    if (her_.appetite < kTalkAppetite) add_message(kTipHungry);
 }
 
 void LocationScreen::talk_step() {
@@ -7197,7 +7335,7 @@ void LocationScreen::talk_step() {
         case TalkStep::Kind::Branch:
             for (std::size_t j = 0; j < st.cases.size(); ++j) {
                 if (!talk_branch(st.cases[j]) || st.cases[j].steps.empty()) continue;
-                if (st.has_best && j == 0) add_hunie(static_cast<int>(std::lround(kBestBranchHunie * reward_multiplier())));
+                if (st.has_best && j == 0) add_hunie(her_reward(kBestBranchHunie));
                 t.stack.push_back({&st.cases[j].steps, -1});
                 break;
             }
@@ -7392,7 +7530,7 @@ void LocationScreen::read_line(const TalkLine& line, bool alt, bool voice_only) 
     // Her voice (at her base voice volume, as the PC; the female
     // player's when the line has one).
     if (sounds_ && who) {
-        const bool female_voice = store_->game().slot(slot_).gender == 1 && !line.clip2.empty();
+        const bool female_voice = game_gender_ == 1 && !line.clip2.empty();
         const std::string& clip = female_voice ? line.clip2 : line.clip;
         if (!clip.empty()) {
             // The pack is the clip's own girl (its name's first word: a cameo
@@ -7418,8 +7556,7 @@ void LocationScreen::read_line(const TalkLine& line, bool alt, bool voice_only) 
             sounds_->stop_voice("a line with no voice");
         }
     }
-    const save::SlotSummary s = store_->game().slot(slot_);
-    const bool female = s.gender == 1;
+    const bool female = game_gender_ == 1; // (the live gender: Settings changes it at once)
     t.text = female && !line.text2.empty() ? line.text2 : line.text;
     const float voice = female && !line.text2.empty() ? line.voice2 : line.voice;
     // *...* parts show as the spacer character, as many as the part is long.
@@ -7562,6 +7699,20 @@ void LocationScreen::notify(int type, const std::string& text) {
     platform::log("notice: %s%s", text.c_str(), now ? "" : " (queued)");
     if (now) show_notice({type, text});
     else n.queue.push_back({type, text});
+}
+
+void LocationScreen::clear_notices(int type) {
+    // The PC's notices cleared: of a kind (-1: all), queued ones dropped,
+    // the one up going away.
+    Notices& n = notices_;
+    for (std::size_t i = 0; i < n.queue.size();) {
+        if (type < 0 || n.queue[i].type == type) n.queue.erase(n.queue.begin() + static_cast<long>(i));
+        else ++i;
+    }
+    if (n.type >= 0 && (type < 0 || n.type == type) && !n.hiding) {
+        n.hiding = true;
+        n.t = 0;
+    }
 }
 
 void LocationScreen::show_notice(const Notices::Item& item) {
@@ -8161,7 +8312,7 @@ void LocationScreen::show_answers(const TalkStep& step) {
             a.order[j] = k;
         }
     }
-    const bool female = store_->game().slot(slot_).gender == 1;
+    const bool female = game_gender_ == 1; // (the live gender: Settings changes it at once)
     for (int i = 0; i < Answers::kMax; ++i) {
         scene_.set_hidden(a.option[i], i >= n);
         if (NodeAnim* l = scene_.anim(a.label[i])) {
@@ -8204,7 +8355,7 @@ void LocationScreen::choose_answer(int slot) {
         return;
     }
     if (step.has_best) {
-        if (chosen == 0) add_hunie(static_cast<int>(std::lround(kBestAnswerHunie * reward_multiplier())));
+        if (chosen == 0) add_hunie(her_reward(kBestAnswerHunie));
         else {
             platform::log("talk: not the best answer");
             if (sounds_) sounds_->play_ui("UIGirl.talkBadChoiceSound");
@@ -8289,8 +8440,9 @@ void LocationScreen::update_answers(float dt, const input::State& in) {
 
 // ---- Her stats, the hunie, the reward -------------------------------------------------
 
-float LocationScreen::reward_multiplier() const {
-    return (1.0f + static_cast<float>(her_.unique_gifts) * 0.5f) * (1.0f + static_cast<float>(her_.inebriation) * 0.1f);
+int LocationScreen::her_reward(float base) const {
+    return unity_round_to_int(base * (1.0f + static_cast<float>(her_.unique_gifts) * 0.5f) *
+                              (1.0f + static_cast<float>(her_.inebriation) * 0.1f));
 }
 
 void LocationScreen::add_hunie(int amount) {

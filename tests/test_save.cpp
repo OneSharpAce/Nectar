@@ -432,3 +432,70 @@ TEST(save_store_offers_and_imports_a_huniepop3ds_save) {
     }
     clean();
 }
+
+TEST(save_game_texts_write_into_a_slot_with_none) {
+    // A new save's slots have no texts (no record to copy): the first ones
+    // are made from the texts' layout.
+    SaveGame game;
+    game.create();
+    CHECK(game.set_messages(0, {{5, 30, false}, {1, 0, true}}));
+    std::vector<std::uint8_t> out;
+    game.write(&out);
+    SaveGame again;
+    std::string error;
+    CHECK(again.load(out.data(), out.size(), &error));
+    const std::vector<SaveGame::MessageEntry> texts = again.message_list(0);
+    CHECK_EQ(texts.size(), 2u);
+    CHECK(texts.size() == 2 && texts[0].id == 5 && texts[0].timestamp == 30 && !texts[0].viewed && texts[1].id == 1 &&
+          texts[1].viewed);
+    CHECK(again.message_list(1).empty());
+}
+
+TEST(save_game_repairs_a_slot_from_before_alpha_mode) {
+    // A save from an older PC build: its slots' layout without the fields
+    // Alpha Mode added. Loading gives them the PC's values.
+    SaveGame game;
+    game.create();
+    game.set_slot_int(0, "failureDateCount", 7);
+    nrbf::Document& d = game.document();
+    int file_def = -1;
+    for (std::size_t c = 0; c < d.classes.size(); ++c) {
+        if (d.classes[c].name == "SaveFile") file_def = static_cast<int>(c);
+    }
+    CHECK(file_def >= 0);
+    const char* gone[] = {"failureDateCount", "drinksGivenOut", "chatSessionCount", "endingSceneShown",
+                          "pantiesTurnedIn",  "alphaModeActive", "alphaModeWins"};
+    for (const char* name : gone) {
+        nrbf::ClassDef& c = d.classes[static_cast<std::size_t>(file_def)];
+        const int k = c.member_index(name);
+        CHECK(k >= 0);
+        c.members.erase(c.members.begin() + k);
+        c.types.erase(c.types.begin() + k);
+        for (nrbf::Object& o : d.objects) {
+            if (o.kind == nrbf::Object::Kind::Class && o.class_def == file_def) o.values.erase(o.values.begin() + k);
+        }
+    }
+    std::vector<std::uint8_t> old;
+    game.write(&old);
+    SaveGame loaded;
+    std::string error;
+    CHECK(loaded.load(old.data(), old.size(), &error));
+    for (int s = 0; s < 4; ++s) {
+        CHECK_EQ(loaded.slot_int(s, "failureDateCount", -5), 1);
+        CHECK_EQ(loaded.slot_int(s, "drinksGivenOut", -5), 1);
+        CHECK_EQ(loaded.slot_int(s, "chatSessionCount", -5), 1);
+        CHECK_EQ(loaded.slot_int(s, "alphaModeWins", -5), 0);
+        CHECK(!loaded.slot_bool(s, "endingSceneShown"));
+        CHECK(loaded.slot_int_list(s, "pantiesTurnedIn").empty());
+    }
+    // Writable now, and it reads back.
+    loaded.set_slot_bool(0, "endingSceneShown", true);
+    loaded.set_slot_int_list(0, "pantiesTurnedIn", {3});
+    std::vector<std::uint8_t> out;
+    loaded.write(&out);
+    SaveGame again;
+    CHECK(again.load(out.data(), out.size(), &error));
+    CHECK(again.slot_bool(0, "endingSceneShown"));
+    CHECK(again.slot_int_list(0, "pantiesTurnedIn") == std::vector<int>{3});
+    CHECK(again.slot_int_list(1, "pantiesTurnedIn").empty());
+}

@@ -111,7 +111,7 @@ public:
         bool love_potion_used = false; // the love potion used (the puzzle's rewards double)
         bool got_panties = false;      // her panties won: the bonus round won once
         int unique_gifts = 0; // how many unique gifts she's had
-        std::vector<int> unique_gift_ids; // her unique gifts: item ids (the Store's unique tab)
+        std::vector<int> unique_gift_positions; // her unique gifts: positions in her unique gift list, as the PC saves them
         // Talk With Her: the details known (detail type bit by bit,
         // details[]), the last quizzes and questions asked (indexes into her
         // talk lists, oldest first).
@@ -160,8 +160,8 @@ public:
     void set_item_list(int index, const char* list, const std::vector<ItemEntry>& items);
     void set_store_list(int index, const char* list, const std::vector<StoreEntry>& items);
     // The texts (newest first) rewritten: read flags, and new ones added in
-    // front (a text's record copied from one already there). False if a new
-    // one couldn't be made (a save with no texts yet).
+    // front (a text's record copied from one already there, or made from
+    // the texts' layout in a slot with none). False for a missing slot.
     bool set_messages(int index, const std::vector<MessageEntry>& list);
 
     nrbf::Document& document() { return doc_; }
@@ -179,6 +179,8 @@ private:
     // A List<T>'s items (the first _size of _items), or nothing.
     std::vector<const nrbf::Value*> list_items(int list) const;
     int girl_save(int save_file, int girl_id) const; // her record in the slot's girls, or -1
+    int new_message_record(); // a text's record at zero (its class added if the save has none), or -1
+    void repair_old_slots();  // the PC's slot check at load: a slot from before Alpha Mode gets its fields
     // A slot's array of item records: each one's field.
     std::vector<int> array_item_ids(int index, const char* array, const char* field) const;
     int percent_complete(int save_file) const;

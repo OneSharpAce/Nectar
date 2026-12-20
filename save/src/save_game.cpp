@@ -29,7 +29,92 @@ bool SaveGame::load(const std::uint8_t* data, std::size_t size, std::string* err
         }
     }
     root_ = doc_.root;
+    repair_old_slots();
     return true;
+}
+
+void SaveGame::repair_old_slots() {
+    // The PC's check of each slot as it loads: a slot from before the game
+    // kept the panties turned in (no such list) gets the fields added with
+    // it, at the PC's values: three counters at 1, the ending not shown,
+    // the list empty, Alpha Mode off with no wins. Here the members go into
+    // the slots' class layout (and every object of it), so they're there
+    // to read and write.
+    using nrbf::BinType;
+    using nrbf::Prim;
+    int file_def = -1;
+    for (int s : slots_) {
+        if (s >= 0) file_def = doc_.objects[static_cast<std::size_t>(s)].class_def;
+    }
+    if (file_def < 0) return;
+    auto needs = [&](int object) {
+        const Value* p = doc_.member(object, "pantiesTurnedIn");
+        return !p || p->kind != Value::Kind::Object;
+    };
+    bool any = false;
+    for (int s : slots_) any = any || (s >= 0 && needs(s));
+    if (!any) return;
+    // The List<int> layout (the girls' lists use it) for the new list.
+    int list_def = -1;
+    std::string list_name;
+    for (std::size_t c = 0; c < doc_.classes.size(); ++c) {
+        if (doc_.classes[c].name.rfind("System.Collections.Generic.List`1[[System.Int32", 0) == 0) {
+            list_def = static_cast<int>(c);
+            list_name = doc_.classes[c].name;
+        }
+    }
+    if (list_def < 0) return; // (no list of ints anywhere: not a save the PC wrote)
+    struct Added {
+        const char* name;
+        nrbf::TypeInfo type;
+        Value value;
+    };
+    nrbf::TypeInfo i32, b, list;
+    i32.type = b.type = BinType::Primitive;
+    i32.prim = Prim::Int32;
+    b.prim = Prim::Boolean;
+    list.type = BinType::SystemClass;
+    list.class_name = list_name;
+    const Added added[] = {{"failureDateCount", i32, Value::int32(1)},  {"drinksGivenOut", i32, Value::int32(1)},
+                           {"chatSessionCount", i32, Value::int32(1)},  {"endingSceneShown", b, Value::boolean(false)},
+                           {"pantiesTurnedIn", list, Value::null()},    {"alphaModeActive", b, Value::boolean(false)},
+                           {"alphaModeWins", i32, Value::int32(0)}};
+    auto new_list = [&]() {
+        nrbf::Object arr;
+        arr.kind = nrbf::Object::Kind::Array;
+        arr.array_record = 15;
+        arr.element.type = BinType::Primitive;
+        arr.element.prim = Prim::Int32;
+        arr.lengths = {0};
+        doc_.objects.push_back(std::move(arr));
+        const int a = static_cast<int>(doc_.objects.size()) - 1;
+        nrbf::Object l;
+        l.kind = nrbf::Object::Kind::Class;
+        l.class_def = list_def;
+        l.values = {Value::ref(a), Value::int32(0), Value::int32(0)};
+        doc_.objects.push_back(std::move(l));
+        if (doc_.ids.size() < doc_.objects.size()) doc_.ids.resize(doc_.objects.size(), 0); // (new ids when written)
+        return static_cast<int>(doc_.objects.size()) - 1;
+    };
+    // Missing members: added to the layout, with a value on every object of it.
+    for (const Added& a : added) {
+        if (doc_.classes[static_cast<std::size_t>(file_def)].member_index(a.name) >= 0) continue;
+        doc_.classes[static_cast<std::size_t>(file_def)].members.push_back(a.name);
+        doc_.classes[static_cast<std::size_t>(file_def)].types.push_back(a.type);
+        for (std::size_t o = 0; o < doc_.objects.size(); ++o) {
+            if (doc_.objects[o].kind == nrbf::Object::Kind::Class && doc_.objects[o].class_def == file_def) {
+                doc_.objects[o].values.push_back(Value::null());
+            }
+        }
+    }
+    // Each slot needing it: the PC's values.
+    for (int s : slots_) {
+        if (s < 0 || !needs(s)) continue;
+        for (const Added& a : added) {
+            const Value v = a.type.type == BinType::SystemClass ? Value::ref(new_list()) : a.value;
+            if (Value* m = doc_.member(s, a.name)) *m = v;
+        }
+    }
 }
 
 void SaveGame::write(std::vector<std::uint8_t>* out) const { nrbf::write(doc_, out); }
@@ -381,13 +466,18 @@ bool SaveGame::set_messages(int index, const std::vector<MessageEntry>& list) {
     const Value* l = f >= 0 ? doc_.member(f, "messages") : nullptr;
     if (!l || l->kind != Value::Kind::Object) return false;
     const int messages = l->object;
-    // The records there now, reused in order; new ones copied from the first.
+    // The records there now, reused in order; new ones copied from the first,
+    // or (a slot with none: a new game's) made from the texts' layout.
     std::vector<int> records;
     for (const Value* v : list_items(messages)) {
         if (v->kind == Value::Kind::Object) records.push_back(v->object);
     }
-    if (records.empty() && !list.empty()) return false;
-    const int model = records.empty() ? -1 : records.front();
+    int model = records.empty() ? -1 : records.front();
+    if (model < 0 && !list.empty()) {
+        model = new_message_record();
+        if (model < 0) return false;
+        records.push_back(model);
+    }
     std::vector<Value> values;
     for (std::size_t i = 0; i < list.size(); ++i) {
         const int record = i < records.size() ? records[i] : doc_.clone(model);
@@ -398,6 +488,44 @@ bool SaveGame::set_messages(int index, const std::vector<MessageEntry>& list) {
     }
     list_set(messages, values);
     return true;
+}
+
+int SaveGame::new_message_record() {
+    // The texts' class: the save's own layout, or (a save written with no
+    // texts at all leaves it out) the PC's, in the game's library.
+    int def = -1;
+    for (std::size_t c = 0; c < doc_.classes.size(); ++c) {
+        if (doc_.classes[c].name == "MessageSaveData") def = static_cast<int>(c);
+    }
+    if (def < 0) {
+        const nrbf::ClassDef* slot = slots_.empty() || slots_[0] < 0 ? nullptr : doc_.class_of(slots_[0]);
+        if (!slot) return -1;
+        nrbf::ClassDef d;
+        d.name = "MessageSaveData";
+        d.library = slot->library;
+        d.members = {"messageId", "timestamp", "viewed"};
+        nrbf::TypeInfo i32, b;
+        i32.type = b.type = nrbf::BinType::Primitive;
+        i32.prim = nrbf::Prim::Int32;
+        b.prim = nrbf::Prim::Boolean;
+        d.types = {i32, i32, b};
+        doc_.classes.push_back(std::move(d));
+        def = static_cast<int>(doc_.classes.size()) - 1;
+    }
+    nrbf::Object r;
+    r.kind = nrbf::Object::Kind::Class;
+    r.class_def = def;
+    for (const nrbf::TypeInfo& t : doc_.classes[static_cast<std::size_t>(def)].types) {
+        Value v;
+        if (t.type == nrbf::BinType::Primitive) {
+            v.kind = Value::Kind::Prim;
+            v.prim = t.prim;
+        }
+        r.values.push_back(v);
+    }
+    doc_.objects.push_back(std::move(r));
+    if (doc_.ids.size() < doc_.objects.size()) doc_.ids.resize(doc_.objects.size(), 0); // (a new id when written)
+    return static_cast<int>(doc_.objects.size()) - 1;
 }
 
 std::vector<const Value*> SaveGame::list_items(int list) const {
@@ -518,10 +646,10 @@ bool SaveGame::girl_state(int index, int girl_id, GirlState* out) const {
     out->got_panties = bool_member(girl, "gotPanties");
     const Value* gifts = doc_.member(girl, "uniqueGifts");
     out->unique_gifts = gifts && gifts->kind == Value::Kind::Object ? list_count(gifts->object) : 0;
-    out->unique_gift_ids.clear();
+    out->unique_gift_positions.clear();
     if (gifts && gifts->kind == Value::Kind::Object) {
         for (const Value* v : list_items(gifts->object)) {
-            if (v->kind == Value::Kind::Prim) out->unique_gift_ids.push_back(static_cast<int>(v->i));
+            if (v->kind == Value::Kind::Prim) out->unique_gift_positions.push_back(static_cast<int>(v->i));
         }
     }
     out->details = 0;

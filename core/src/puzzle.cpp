@@ -358,7 +358,7 @@ int puzzle_affection_goal(const std::vector<PuzzleGoalGirl>& girls, int her_leve
     return goal;
 }
 
-int puzzle_bonus_goal(int girls_maxed) { return 500 + 25 * girls_maxed; }
+int puzzle_bonus_goal(int panties_won) { return 500 + 25 * panties_won; }
 
 int bonus_sound_set(int affection, int goal, int offset) {
     const int quarter = goal > 0 && affection > 0 ? clampi(affection * 4 / goal, 0, 3) : 0;
@@ -935,7 +935,9 @@ void PuzzleGame::end_token_move() {
         // it reads the squares' real tokens, still the ones from before the
         // slide, so a match over a square that held a bell is free.
         const bool joy = std::any_of(move_set_.begin(), move_set_.end(), [&](const Match& m) { return match_contains_type(m, TokenType::Joy); });
-        if (!joy && !bonus_round_ && (!tutorial_ || moves_ != 1)) add_resource(PuzzleResource::Moves, -1);
+        // Free while a move lock lasts, as the PC's (its match that ends the
+        // lock too: the move is paid before the match is processed).
+        if (!joy && effect_of(1) < 0 && !bonus_round_ && (!tutorial_ || moves_ != 1)) add_resource(PuzzleResource::Moves, -1);
         for (int p : square_order_) squares_[p].token = squares_[p].temp;  // each square takes its temporary token
         std::vector<Match> set = move_set_;
         for (Match& m : move_set_) m.highlighted.clear();  // (the copy owns them now)
@@ -1071,8 +1073,7 @@ void PuzzleGame::process_match(Match& m) {
     // The lasting effects (puzzle effects) read here: a resource on a
     // 4-match of affection tokens, on a match of a type (their pop label
     // where the finger is), and the move lock's end at a match of another
-    // type (the PC sets and clears the lock but never reads it when a move
-    // is paid: kept as it is).
+    // type (while it lasts, matches cost no move: see end_token_move).
     auto reward_effect = [&](const PuzzleBehavior& e) {
         const int d = def_of_id(e.token_id);
         if (d < 0) return;
@@ -1098,18 +1099,21 @@ void PuzzleGame::process_match(Match& m) {
     if (!bonus_round_ && !tutorial_) {
         if (m.positions.size() > 3) {
             emit(ev(Event::Kind::SoundPowerMatch, -1, static_cast<int>(m.positions.size()) - 4));
-            if (first != TokenType::Broken) emit(ev(Event::Kind::Dialog, -1, 0));
+            if (first != TokenType::Broken) dialog(0);
         }
-        if (combo_ == 2 && first != TokenType::Broken) emit(ev(Event::Kind::Dialog, -1, 0));
-        if (first == TokenType::Broken) emit(ev(Event::Kind::Dialog, -1, 1));
+        if (combo_ == 2 && first != TokenType::Broken) dialog(0);
+        if (first == TokenType::Broken) dialog(1);
     }
     destroy_group(g);
 }
 
 void PuzzleGame::consume_group(Group& g, const PuzzleBehavior* switch_effect) {
     if (tutorial_ && !tutorial_finished_) tutorial_move_made_ = true;
-    // (The switch effect is copied: it goes from the list as it's used.)
+    // (The switch effect is copied: it goes from the list as it's used,
+    // that one effect once, as the PC removes it; another switch gift in
+    // effect stays.)
     const PuzzleBehavior sw = switch_effect ? *switch_effect : PuzzleBehavior{};
+    int sw_index = switch_effect ? static_cast<int>(switch_effect - effects_.data()) : -1;
     const int sw_def = switch_effect ? def_of_id(sw.token_id) : -1;
     std::vector<std::pair<int, std::pair<int, int>>> rewards;
     group_rewards(g, &rewards, sw_def >= 0 ? &sw : nullptr);
@@ -1119,7 +1123,8 @@ void PuzzleGame::consume_group(Group& g, const PuzzleBehavior* switch_effect) {
         int d = tokens_[static_cast<std::size_t>(t)].def;
         if (sw_def >= 0 && static_cast<int>(def(d).type) == sw.token_type) {
             d = sw_def;
-            if (const int i = effect_of(3); i >= 0) remove_effect(i);
+            if (sw_index >= 0) remove_effect(sw_index);
+            sw_index = -1;
         }
         std::string text;
         for (const auto& r : rewards) {
@@ -1387,8 +1392,7 @@ void PuzzleGame::add_resource(PuzzleResource r, int value) {
     set_resource(r, resource(r) + value);
 }
 
-int PuzzleGame::money_reward() const {
-    const int levels = setup_.total_relationship_levels;
+int PuzzleGame::money_reward(int levels) const {
     if (tutorial_) return 1000;
     const float t = static_cast<float>(levels / 48);  // (the PC's integer division)
     if (victorious()) {
@@ -1833,12 +1837,12 @@ PuzzleGame::Group PuzzleGame::expanded_from(int p, const PuzzleConditionSet& set
 
 void PuzzleGame::enforce_limit(Group& g, int limit) {
     // A group held to a limit: shuffled, the first ones over it dropped, sorted
-    // again. (The PC shuffles with an unseeded System.Random; the game's own
-    // random here.)
+    // again. (The PC shuffles with an unseeded System.Random: a random of
+    // its own here too, the game's draws untouched.)
     if (static_cast<int>(g.positions.size()) <= limit) return;
     for (int n = static_cast<int>(g.positions.size()); n > 1;) {
         --n;
-        const int index = random_->range(0, n + 1);
+        const int index = shuffle_random_.range(0, n + 1);
         std::swap(g.positions[static_cast<std::size_t>(index)], g.positions[static_cast<std::size_t>(n)]);
     }
     g.positions.erase(g.positions.begin(), g.positions.begin() + static_cast<long>(g.positions.size() - static_cast<std::size_t>(limit)));
@@ -1928,7 +1932,7 @@ void PuzzleGame::switch_group_tokens(Group& g, const std::vector<int>& defs, int
     }
     for (int n = static_cast<int>(g.positions.size()); n > 1;) {
         --n;
-        const int index = random_->range(0, n + 1);
+        const int index = shuffle_random_.range(0, n + 1);
         std::swap(g.positions[static_cast<std::size_t>(index)], g.positions[static_cast<std::size_t>(n)]);
     }
     std::vector<Match> set;

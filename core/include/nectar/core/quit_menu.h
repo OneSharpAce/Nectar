@@ -21,14 +21,15 @@ class Scene;
 
 class QuitMenu {
 public:
-    enum class Action { None, ReturnToTitle, ExitGame, LoadSave, NotNow };
+    enum class Action { None, ReturnToTitle, ExitGame, LoadSave, NotNow, Cancel };
 
     // Hides the scene's Menu* and Offer* pieces: called as a scene with them
     // loads (the layout can't hide them: the converter leaves a hidden
     // sprite's art out).
     static void hide_pieces(Scene* scene);
     // Shows the scene's <prefix>* pieces: Menu (START's: the buttons it has,
-    // Return to Title only in the game's) or Offer (Load Save, Not Now).
+    // Return to Title only in the game's, then Exit Game and Cancel) or
+    // Offer (Load Save, Not Now). Cancel only closes it, as B does.
     // False, and nothing shown, when the scene lacks them.
     bool open(Scene* scene, const char* prefix = "Menu");
     void close();
@@ -42,7 +43,7 @@ public:
     void draw(gfx::Screen screen) const;
 
 private:
-    static constexpr int kButtons = 2;
+    static constexpr int kButtons = 3;
     struct Button {
         int box[2] = {-1, -1}; // the pink box's halves
         int label = -1;
@@ -57,7 +58,7 @@ private:
     int lines_[2] = {-1, -1};
     Button buttons_[kButtons];
     int button_count_ = 0;
-    int nodes_[12] = {};
+    int nodes_[16] = {};
     int node_count_ = 0;
     int focus_ = -1;   // the D-pad's frame (-1: not shown yet)
     int pressed_ = -1; // the button under the finger

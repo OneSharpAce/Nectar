@@ -496,14 +496,18 @@ node TitleScreen/TitleScreenWhiteness depth=1.6
 # drawn at its largest use, and 2.7 softened their 2.6). Game code
 # hides them as the scene loads (not `hide`: the converter would leave the
 # art out) and core/quit_menu shows them over the bottom's background alone and
-# both screens' dim. Here one line and one button, MenuButton1 (Exit Game);
-# MenuButton0 (Return to Title) is the game's.
+# both screens' dim. Here one line and two buttons side by side, in the
+# game's two places: MenuButton1 (Exit Game) and MenuButton2 (Cancel: it
+# only closes the menu); MenuButton0 (Return to Title) is the game's.
 sprite MenuBubbleL UISpriteCollection:tooltip_background screen=bottom pos=30,76 scale=2.4 z=-1600 crop=0,0,128,193 slice=203.125,150.0,0.25,0,0.165803,0.165803
 sprite MenuBubbleR UISpriteCollection:tooltip_background screen=bottom pos=290,76 scale=2.4 z=-1600 crop=0,0,128,193 slice=203.125,150.0,0.25,0,0.165803,0.165803 flipx
 text MenuLine0 font_exo_demibold_20px "Close Nectar?" screen=bottom pos=160,100 scale=2.16 anchor=4 color=#545454 z=-1700
-sprite MenuButtonBg1L UISpriteCollection:tooltip_background screen=bottom pos=105,118 scale=1.2 z=-1650 crop=0,0,128,193 slice=171.875,106.25,0.25,0,0.165803,0.165803 color=#e0559b
-sprite MenuButtonBg1R UISpriteCollection:tooltip_background screen=bottom pos=215,118 scale=1.2 z=-1650 crop=0,0,128,193 slice=171.875,106.25,0.25,0,0.165803,0.165803 flipx color=#e0559b
-text MenuButton1 font_exo_demibold_20px "Exit Game" screen=bottom pos=160,135 scale=2.16 anchor=4 color=#ffffff z=-1700
+sprite MenuButtonBg1L UISpriteCollection:tooltip_background screen=bottom pos=45,118 scale=1.2 z=-1650 crop=0,0,128,193 slice=171.875,106.25,0.25,0,0.165803,0.165803 color=#e0559b
+sprite MenuButtonBg1R UISpriteCollection:tooltip_background screen=bottom pos=155,118 scale=1.2 z=-1650 crop=0,0,128,193 slice=171.875,106.25,0.25,0,0.165803,0.165803 flipx color=#e0559b
+text MenuButton1 font_exo_demibold_20px "Exit Game" screen=bottom pos=100,135 scale=2.16 anchor=4 color=#ffffff z=-1700
+sprite MenuButtonBg2L UISpriteCollection:tooltip_background screen=bottom pos=165,118 scale=1.2 z=-1650 crop=0,0,128,193 slice=171.875,106.25,0.25,0,0.165803,0.165803 color=#e0559b
+sprite MenuButtonBg2R UISpriteCollection:tooltip_background screen=bottom pos=275,118 scale=1.2 z=-1650 crop=0,0,128,193 slice=171.875,106.25,0.25,0,0.165803,0.165803 flipx color=#e0559b
+text MenuButton2 font_exo_demibold_20px "Cancel" screen=bottom pos=220,135 scale=2.16 anchor=4 color=#ffffff z=-1700
 
 # The offer of a HuniePop3DS save (Nectar's own): START's box as the game's
 # (two lines over two buttons, the same places), in this scene's fonts.

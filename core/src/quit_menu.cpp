@@ -17,7 +17,7 @@ void QuitMenu::hide_pieces(Scene* scene) {
     if (!scene) return;
     for (const char* prefix : {"Menu", "Offer"}) {
         for (const char* piece : {"BubbleL", "BubbleR", "Line0", "Line1", "ButtonBg0L", "ButtonBg0R", "Button0", "ButtonBg1L",
-                                  "ButtonBg1R", "Button1"}) {
+                                  "ButtonBg1R", "Button1", "ButtonBg2L", "ButtonBg2R", "Button2"}) {
             const int n = scene->find((std::string(prefix) + piece).c_str());
             if (n >= 0) scene->set_hidden(n, true);
         }
@@ -36,21 +36,24 @@ bool QuitMenu::open(Scene* scene, const char* prefix) {
     lines_[0] = find("Line0");
     lines_[1] = find("Line1");
     button_count_ = 0;
-    // Button 0 and 1's actions: START's menu's, or the offer's.
+    // The buttons' actions: START's menu's (Return to Title, Exit Game,
+    // Cancel), or the offer's (Load Save, Not Now).
     const bool offer = p == "Offer";
     const Action actions[kButtons] = {offer ? Action::LoadSave : Action::ReturnToTitle,
-                                      offer ? Action::NotNow : Action::ExitGame};
+                                      offer ? Action::NotNow : Action::ExitGame, offer ? Action::None : Action::Cancel};
     static const struct {
         const char* left;
         const char* right;
         const char* label;
-    } kKinds[kButtons] = {{"ButtonBg0L", "ButtonBg0R", "Button0"}, {"ButtonBg1L", "ButtonBg1R", "Button1"}};
+    } kKinds[kButtons] = {{"ButtonBg0L", "ButtonBg0R", "Button0"}, {"ButtonBg1L", "ButtonBg1R", "Button1"},
+                          {"ButtonBg2L", "ButtonBg2R", "Button2"}};
     for (int i = 0; i < kButtons; ++i) {
         Button b;
         b.box[0] = find(kKinds[i].left);
         b.box[1] = find(kKinds[i].right);
         b.label = find(kKinds[i].label);
         b.action = actions[i];
+        if (b.action == Action::None) continue;
         if (b.box[0] >= 0 && b.box[1] >= 0 && b.label >= 0) buttons_[button_count_++] = b;
     }
     if (button_count_ == 0) return false;

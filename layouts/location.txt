@@ -2774,9 +2774,10 @@ node Stage/JackpotLabel depth=2.2
 # the same art (corners at 1.2x) with white text, all at 2.7. Game code
 # hides them as the scene loads (not `hide`: the converter would leave the
 # art out) and core/quit_menu shows them over the bottom's background alone and
-# both screens' dim. MenuButton0 is Return to Title, MenuButton1 Exit Game.
-sprite MenuBubbleL UISpriteCollection:tooltip_background screen=bottom pos=30,44 scale=2.4 z=-1600 crop=0,0,128,193 slice=203.125,184.375,0.25,0,0.165803,0.165803
-sprite MenuBubbleR UISpriteCollection:tooltip_background screen=bottom pos=290,44 scale=2.4 z=-1600 crop=0,0,128,193 slice=203.125,184.375,0.25,0,0.165803,0.165803 flipx
+# both screens' dim. MenuButton0 is Return to Title, MenuButton1 Exit Game,
+# MenuButton2 Cancel (it only closes the menu), on a row of its own below.
+sprite MenuBubbleL UISpriteCollection:tooltip_background screen=bottom pos=30,44 scale=2.4 z=-1600 crop=0,0,128,193 slice=203.125,254.375,0.25,0,0.165803,0.165803
+sprite MenuBubbleR UISpriteCollection:tooltip_background screen=bottom pos=290,44 scale=2.4 z=-1600 crop=0,0,128,193 slice=203.125,254.375,0.25,0,0.165803,0.165803 flipx
 text MenuLine0 font_exo_demibold_16px "Anything since your last travel" screen=bottom pos=160,70 scale=2.7 anchor=4 color=#545454 z=-1700
 text MenuLine1 font_exo_demibold_16px "will be lost." screen=bottom pos=160,90 scale=2.7 anchor=4 color=#545454 z=-1700
 sprite MenuButtonBg0L UISpriteCollection:tooltip_background screen=bottom pos=45,110 scale=1.2 z=-1650 crop=0,0,128,193 slice=171.875,106.25,0.25,0,0.165803,0.165803 color=#e0559b
@@ -2785,3 +2786,6 @@ text MenuButton0 font_exo_demibold_16px "Return to Title" screen=bottom pos=100,
 sprite MenuButtonBg1L UISpriteCollection:tooltip_background screen=bottom pos=165,110 scale=1.2 z=-1650 crop=0,0,128,193 slice=171.875,106.25,0.25,0,0.165803,0.165803 color=#e0559b
 sprite MenuButtonBg1R UISpriteCollection:tooltip_background screen=bottom pos=275,110 scale=1.2 z=-1650 crop=0,0,128,193 slice=171.875,106.25,0.25,0,0.165803,0.165803 flipx color=#e0559b
 text MenuButton1 font_exo_demibold_16px "Exit Game" screen=bottom pos=220,127 scale=2.7 anchor=4 color=#ffffff z=-1700
+sprite MenuButtonBg2L UISpriteCollection:tooltip_background screen=bottom pos=105,148 scale=1.2 z=-1650 crop=0,0,128,193 slice=171.875,106.25,0.25,0,0.165803,0.165803 color=#e0559b
+sprite MenuButtonBg2R UISpriteCollection:tooltip_background screen=bottom pos=215,148 scale=1.2 z=-1650 crop=0,0,128,193 slice=171.875,106.25,0.25,0,0.165803,0.165803 flipx color=#e0559b
+text MenuButton2 font_exo_demibold_16px "Cancel" screen=bottom pos=160,165 scale=2.7 anchor=4 color=#ffffff z=-1700
