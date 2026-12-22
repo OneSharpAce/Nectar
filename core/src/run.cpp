@@ -45,6 +45,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 #include <vector>
 
 namespace nectar::core {
@@ -246,15 +247,25 @@ int run(const platform::Options& options) {
     sounds.init(&settings);
     static TitleScreen title(&settings, &store);
     static GalleryScreen gallery(&settings, &store);
-    static LocationScreen location(&settings, &store);
     title.set_sounds(&sounds);
     // The particle emitters and sprite groups (effects.txt): click bursts, ripples.
     static EffectTable effects;
     effects.load();
     title.set_effects(&effects);
-    location.set_effects(&effects);
     gallery.set_sounds(&sounds);
-    location.set_sounds(&sounds);
+    // The game's place: a new one for each game session, so nothing of a
+    // session carries into the next (Return to Title ends it, as the PC's
+    // quit; Continue starts afresh).
+    static std::unique_ptr<LocationScreen> location_box;
+    LocationScreen* location = nullptr;
+    auto fresh_location = [&]() {
+        location_box.reset();
+        location_box = std::make_unique<LocationScreen>(&settings, &store);
+        location = location_box.get();
+        location->set_effects(&effects);
+        location->set_sounds(&sounds);
+    };
+    fresh_location();
     int game_open_slot = -1;            // Continue: the game opens with this slot
     bool location_close_pending = false;
     QuitMenu quit_menu;
@@ -317,13 +328,13 @@ int run(const platform::Options& options) {
         const bool menu_was_open = quit_menu.is_open();
         if (!menu_was_open && (in.pressed & input::kStart)) {
             if (no_content) plat::request_quit();
-            else if (location.active()) {
-                if (location.menu_allowed() && quit_menu.open(&location.scene())) location.set_menu_paused(true);
+            else if (location->active()) {
+                if (location->menu_allowed() && quit_menu.open(&location->scene())) location->set_menu_paused(true);
             } else if (title.loaded()) {
                 // The title's (and over the gallery, which keeps the title loaded).
                 if (!quit_menu.open(&title.scene())) plat::log("menu: the title has no Menu* nodes (convert again)");
             }
-        } else if (!menu_was_open && !offer_checked && title.loaded() && !location.active() && title.at_picker()) {
+        } else if (!menu_was_open && !offer_checked && title.loaded() && !location->active() && title.at_picker()) {
             // The picker's first time up: HuniePop3DS's save offered (when
             // Nectar has no started slot and it has one), in START's box.
             offer_checked = true;
@@ -333,7 +344,7 @@ int run(const platform::Options& options) {
         } else if (menu_was_open) {
             const QuitMenu::Action action = quit_menu.update(in);
             if (!quit_menu.is_open()) {
-                if (location.active()) location.set_menu_paused(false);
+                if (location->active()) location->set_menu_paused(false);
                 // A touch that closed it (outside the bubble, or on a button)
                 // doesn't reach the screen under it.
                 menu_swallow_touch = in.touch.down;
@@ -344,7 +355,7 @@ int run(const platform::Options& options) {
                 title.save_changed();
             }
             if (action == QuitMenu::Action::NotNow) plat::log("save: HuniePop3DS's save not loaded (Not Now)");
-            if (action == QuitMenu::Action::ReturnToTitle && location.active()) {
+            if (action == QuitMenu::Action::ReturnToTitle && location->active()) {
                 plat::log("menu: back to the title (not saved since the last travel)");
                 location_close_pending = true;
             }
@@ -377,11 +388,11 @@ int run(const platform::Options& options) {
         }
         if (menu_frozen) {
             // (Nothing: the screens wait under the menu.)
-        } else if (location.active()) {
-            location.update(clock.dt(), scripted);
-            if (location.take_close_request()) location_close_pending = true;
+        } else if (location->active()) {
+            location->update(clock.dt(), scripted);
+            if (location->take_close_request()) location_close_pending = true;
             // Screen View in the phone: the mode now, the top's art between frames.
-            if (location.take_screen_mode_request()) gfx::set_top_wide(settings.wide_top);
+            if (location->take_screen_mode_request()) gfx::set_top_wide(settings.wide_top);
         } else if (gallery.active()) {
             gallery.update(clock.dt(), scripted);
             if (gallery.take_close_request()) gallery_close_pending = true;
@@ -399,7 +410,7 @@ int run(const platform::Options& options) {
         }
         title.scene().update(); // positions once per frame, for both screens
         if (gallery.active()) gallery.scene().update();
-        if (location.active()) location.scene().update();
+        if (location->active()) location->scene().update();
 
         // The overlay's figures refresh a few times a second (readable, and
         // the unchanged lines aren't laid out again).
@@ -411,9 +422,9 @@ int run(const platform::Options& options) {
         int line_count = 0;
         if (overlay != OverlayPlace::Off || frame % kLogEveryFrames == kLogEveryFrames - 1) {
             // The screen in front: the location's, the gallery's or the title's.
-            const Scene& shown = location.active() ? location.scene() : gallery.active() ? gallery.scene() : title.scene();
+            const Scene& shown = location->active() ? location->scene() : gallery.active() ? gallery.scene() : title.scene();
             std::snprintf(status, sizeof status, "%s  tex %.1f MB  hidden %d",
-                          location.active() ? "location"
+                          location->active() ? "location"
                           : gallery.active() ? "gallery"
                           : title.loaded()   ? title.state_name()
                                              : "not loaded",
@@ -449,7 +460,8 @@ int run(const platform::Options& options) {
         };
         if (location_close_pending) {
             location_close_pending = false;
-            location.close();
+            location->close();
+            fresh_location(); // (the session over: a new place for the next)
             // The PC's quit: what wasn't saved (since the last save point) is gone.
             store.discard_unsaved();
             back_to_title();
@@ -459,14 +471,16 @@ int run(const platform::Options& options) {
             game_open_slot = -1;
             if (title.loaded()) title.unload();
             apply_mod();
-            if (!location.open_game(slot, error, sizeof error)) {
+            if (!location->open_game(slot, error, sizeof error)) {
                 plat::log("game: %s", error);
+                location->close();
+                fresh_location();
                 back_to_title();
             } else {
-                plat::log("game opened: %.2f MB of textures", location.scene().texture_bytes() / 1048576.0);
+                plat::log("game opened: %.2f MB of textures", location->scene().texture_bytes() / 1048576.0);
             }
         }
-        if (location.active()) location.between_frames();
+        if (location->active()) location->between_frames();
         if (gallery_open_pending) {
             gallery_open_pending = false;
             if (!gallery.open(error, sizeof error)) {
@@ -496,7 +510,7 @@ int run(const platform::Options& options) {
             if (eye == 0) gfx::begin_screen(gfx::Screen::Top, kClear);
             else gfx::begin_top_right(kClear);
             Scene::set_eye_shift(eye == 0 ? slider : -slider);
-            if (location.active()) location.draw(gfx::Screen::Top);
+            if (location->active()) location->draw(gfx::Screen::Top);
             else if (gallery.active()) gallery.draw(gfx::Screen::Top);
             else if (no_content) draw_notice(gfx::Screen::Top, content, content_have);
             else title.draw(gfx::Screen::Top);
@@ -509,14 +523,14 @@ int run(const platform::Options& options) {
         if (quit_menu.is_open()) {
             // Under the menu the bottom's background alone: the place's blur
             // in the game, the title's gradient on the title and gallery.
-            if (location.active()) location.scene().draw_backdrop(gfx::Screen::Bottom, location.bottom_background());
+            if (location->active()) location->scene().draw_backdrop(gfx::Screen::Bottom, location->bottom_background());
             else title.scene().draw_backdrop(gfx::Screen::Bottom, -1); // (the gallery's too: the title's gradient)
             quit_menu.draw(gfx::Screen::Bottom);
-        } else if (location.active()) location.draw(gfx::Screen::Bottom);
+        } else if (location->active()) location->draw(gfx::Screen::Bottom);
         else if (gallery.active()) gallery.draw(gfx::Screen::Bottom);
         else if (no_content) draw_notice(gfx::Screen::Bottom, content, content_have);
         else title.draw(gfx::Screen::Bottom);
-        if (!title.loaded() && !location.active() && !no_content) gfx::draw_text(4, 200, 11, {255, 200, 200, 255}, error);
+        if (!title.loaded() && !location->active() && !no_content) gfx::draw_text(4, 200, 11, {255, 200, 200, 255}, error);
         if (overlay == OverlayPlace::Bottom) draw_overlay(gfx::Screen::Bottom, lines, line_count);
 
         // CPU time: the update and the drawing, not the waits between.
@@ -546,7 +560,7 @@ int run(const platform::Options& options) {
         }
     }
 
-    location.close();
+    location->close();
     gallery.close();
     title.unload();
     sounds.shutdown();

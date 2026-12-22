@@ -109,8 +109,10 @@ struct SecretCheck {
     bool kyu_locked = false, venus_locked = false, celeste_locked = false, momo_locked = false;
     int girls_with_panties = 0;      // girls met with their panties got, any
     int main_girls_with_panties = 0; // the same among the non-secret girls and Kyu
+    int plain_girls_with_panties = 0; // the same among the non-secret girls alone
     bool with_venus = false, venus_panties = false, ending_shown = false;
     bool has_weird_thing = false, tossed_fish = false;
+    bool january = false; // the January 23 build's rules: no ending; Venus at eight (Kyu not counted)
 };
 int secret_girl_due(const SecretCheck& c, bool* ending);
 bool parse_locations(const char* text, std::size_t size, std::vector<LocationDef>* out);

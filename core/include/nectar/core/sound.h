@@ -133,6 +133,7 @@ private:
     std::string voice_clip_;
     float voice_seconds_ = 0;
     std::uint64_t voice_start_us_ = 0, voice_paused_us_ = 0, voice_pause_at_us_ = 0;
+    bool voice_held_ = false; // pause_voice(true) until (false): new voices start paused
     float voice_heard() const; // seconds of it played so far
     Playing voice_;
     // Music: the track playing and its pack.

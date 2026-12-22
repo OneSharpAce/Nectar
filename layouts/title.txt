@@ -51,6 +51,12 @@ node TitleScreen/LoadScreen/LoadScreenNotes/LoadScreenNoteRights   drop
 # panel is -45.3 and nearer), in front of the buttons (-44.1).
 node TitleScreen/LoadScreen/LoadScreenNotes  z=-2.0
 node TitleScreen/LoadScreen/LoadScreenNotes/LoadScreenNoteCopy     drop
+# The January 23 build has no notes (they came with the Valentine's update):
+# Nectar's own in their place, as the same group of two lines, empty until the
+# title code fills them (and in 1.2.0's font, or its next size up).
+text LoadScreenNotes       font_exo_demibold_16px "" parent=TitleScreen/LoadScreen missing z=-2.0
+text LoadScreenNoteVersion font_exo_demibold_16px "" parent=TitleScreen/LoadScreen/LoadScreenNotes missing pos=4,3   anchor=0 scale=2.6 color=#4a3744
+text LoadScreenNoteCensor  font_exo_demibold_16px "" parent=TitleScreen/LoadScreen/LoadScreenNotes missing pos=316,3 anchor=2 scale=2.6 color=#4a3744
 # The prompt's color: the PC prompt art's fill #ffe6f7 with a 1 px outline in its
 # glow color #531941 (8 copies of the text behind it, 1 px off each way;
 # they pulse and fade with the prompt).

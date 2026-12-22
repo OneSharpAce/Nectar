@@ -45,6 +45,13 @@ public:
     // launch: every slot as the PC's reset leaves it (built field by field,
     // nothing copied from a save).
     void create();
+    // The January 23, 2015 build's saves (the game converted from it): its
+    // slots have no Valentine's update fields (the three counters, the
+    // ending, the panties turned in, Alpha Mode), so a new save is made
+    // without them and a loaded one isn't given them (repair_old_slots).
+    // Set before loading or creating; every SaveGame follows it.
+    static void set_january_format(bool on) { january_format_ = on; }
+    static bool january_format() { return january_format_; }
     // A save in another 3DS port's format (HuniePop3DS: "HPBF1"), which the
     // PC can't read: true when the data starts with its mark.
     static bool is_hpbf(const std::uint8_t* data, std::size_t size);
@@ -181,6 +188,8 @@ private:
     int girl_save(int save_file, int girl_id) const; // her record in the slot's girls, or -1
     int new_message_record(); // a text's record at zero (its class added if the save has none), or -1
     void repair_old_slots();  // the PC's slot check at load: a slot from before Alpha Mode gets its fields
+    void strip_valentine_fields(); // the January 23 build's: a slot loses them (as its PC would, saving)
+    static bool january_format_;
     // A slot's array of item records: each one's field.
     std::vector<int> array_item_ids(int index, const char* array, const char* field) const;
     int percent_complete(int save_file) const;

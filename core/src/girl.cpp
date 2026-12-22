@@ -684,13 +684,15 @@ int secret_girl_due(const SecretCheck& c, bool* ending) {
     // morning after hers (Kyu comes for it); Venus there at nine girls'
     // panties (the main girls and Kyu); Celeste at her place at night with
     // the Weird Thing held; Momo outdoors once the bag of fish is tossed.
+    // The January 23 build's: no ending, and Venus at eight of the
+    // non-secret girls' panties (Kyu's not counted).
     *ending = false;
     if (c.kyu_locked && c.at_post_bonus && c.girls_with_panties > 0) return 1;
-    if (c.with_venus && c.at_post_bonus && c.venus_panties && c.morning && !c.ending_shown) {
+    if (!c.january && c.with_venus && c.at_post_bonus && c.venus_panties && c.morning && !c.ending_shown) {
         *ending = true;
         return 1;
     }
-    if (c.venus_locked && c.at_post_bonus && c.main_girls_with_panties >= 9) return 2;
+    if (c.venus_locked && c.at_post_bonus && (c.january ? c.plain_girls_with_panties >= 8 : c.main_girls_with_panties >= 9)) return 2;
     if (c.celeste_locked && c.at_alien_place && c.night && c.has_weird_thing) return 3;
     if (c.momo_locked && c.outdoor && c.tossed_fish) return 4;
     return 0;

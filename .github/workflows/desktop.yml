@@ -1,0 +1,192 @@
+# Nectar Setup's programs for Linux and Mac: the converter, innoextract and
+# the Setup window. Started by hand (Actions > Linux and Mac programs > Run
+# workflow), or by a push to the cross-platform-setup branch; each run
+# leaves two downloads, nectar-linux and nectar-mac (a
+# .tar.gz in each, so the programs keep their permission to run), for
+# tools/make-release.ps1 -Desktop. The 3DS files are built on Windows.
+name: Linux and Mac programs
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [cross-platform-setup]
+
+permissions:
+  contents: read
+
+env:
+  INNOEXTRACT_COMMIT: 6e9e34ed0876014fdb46e684103ef8c3605e382e
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+
+jobs:
+  linux:
+    # Ubuntu 22.04's C library: the programs run on it and anything newer.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tools and libraries
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q ninja-build liblzma-dev libbz2-dev zlib1g-dev libzstd-dev \
+            libboost-filesystem-dev libboost-iostreams-dev libboost-program-options-dev libboost-date-time-dev libboost-system-dev
+
+      - name: The converter, and its tests
+        run: |
+          cmake -S . -B build/linux -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_EXE_LINKER_FLAGS="-static-libstdc++ -static-libgcc"
+          cmake --build build/linux
+          ctest --test-dir build/linux --output-on-failure
+
+      - name: innoextract (GOG's Windows installer, on Linux)
+        run: |
+          git clone -q https://github.com/dscharrer/innoextract.git build/innoextract-src
+          git -C build/innoextract-src checkout -q "$INNOEXTRACT_COMMIT"
+          cmake -S build/innoextract-src -B build/innoextract -DCMAKE_BUILD_TYPE=Release -DUSE_STATIC_LIBS=ON \
+            -DCMAKE_EXE_LINKER_FLAGS="-static-libstdc++ -static-libgcc"
+          cmake --build build/innoextract -j4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Nectar Setup
+        run: |
+          dotnet publish tools/setup-x -c Release -r linux-x64 --self-contained \
+            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o build/setup-linux
+
+      - name: Gather
+        run: |
+          mkdir -p out/setup
+          cp "build/setup-linux/Nectar Setup" out/
+          cp build/linux/tools/nectar-convert/nectar-convert build/innoextract/innoextract out/setup/
+          strip out/setup/nectar-convert out/setup/innoextract
+          chmod 755 "out/Nectar Setup" out/setup/*
+          ldd out/setup/* || true
+          tar -czf nectar-linux.tar.gz -C out .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nectar-linux
+          path: nectar-linux.tar.gz
+
+  mac:
+    # GitHub's current Mac (Apple Silicon); everything built for both kinds of
+    # Mac, macOS 12 on.
+    runs-on: macos-latest
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '12.0'
+      ARCHS: arm64;x86_64
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tools
+        run: brew install ninja
+
+      - name: The converter, and its tests
+        run: |
+          cmake -S . -B build/mac -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="$ARCHS"
+          cmake --build build/mac
+          ctest --test-dir build/mac --output-on-failure
+
+      - uses: actions/cache@v4
+        id: deps
+        with:
+          path: build/deps
+          key: mac-deps-boost1.83.0-xz5.4.6-macos12-universal-2
+
+      - name: innoextract's libraries (Boost and xz, both kinds of Mac)
+        if: steps.deps.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p build/src && cd build/src
+          curl -fsSL -o boost.tar.bz2 https://archives.boost.io/release/1.83.0/source/boost_1_83_0.tar.bz2
+          echo "6478edfe2f3305127cffe8caf73ea0176c53769f4bf1585be237eb30798c3b8e  boost.tar.bz2" | shasum -a 256 -c -
+          tar -xjf boost.tar.bz2
+          curl -fsSL -o xz.tar.gz https://github.com/tukaani-project/xz/releases/download/v5.4.6/xz-5.4.6.tar.gz
+          echo "aeba3e03bf8140ddedf62a0a367158340520f6b384f75ca6045ccc6c0d43fd5c  xz.tar.gz" | shasum -a 256 -c -
+          tar -xzf xz.tar.gz
+          DEPS="$GITHUB_WORKSPACE/build/deps"
+          cmake -S xz-5.4.6 -B xz-build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
+            -DCMAKE_OSX_ARCHITECTURES="$ARCHS" -DCMAKE_INSTALL_PREFIX="$DEPS"
+          cmake --build xz-build -j4
+          cmake --install xz-build
+          # Boost: built for each kind of Mac on its own, then joined (lipo).
+          # Apple Silicon's installed (headers, libraries and the CMake files
+          # find_package reads); Intel's libraries joined into it.
+          cd boost_1_83_0
+          ./bootstrap.sh --with-libraries=filesystem,iostreams,program_options,date_time,system
+          for a in arm64 x86_64; do
+            if [ $a = arm64 ]; then what="--prefix=$DEPS install"; else what="--stagedir=../boost-stage-$a stage"; fi
+            ./b2 -j4 link=static variant=release threading=multi address-model=64 \
+              cflags="-arch $a -mmacosx-version-min=12.0" cxxflags="-arch $a -mmacosx-version-min=12.0" \
+              linkflags="-arch $a -mmacosx-version-min=12.0" -sNO_LZMA=1 -sNO_ZSTD=1 \
+              --build-dir=../boost-build-$a $what
+          done
+          for f in "$DEPS"/lib/libboost_*.a; do
+            lipo -create "$f" "../boost-stage-x86_64/lib/$(basename "$f")" -output "$f.both"
+            mv "$f.both" "$f"
+          done
+          lipo -info "$DEPS"/lib/*.a
+          ls "$DEPS/lib/cmake"
+
+      - name: innoextract (GOG's Windows installer, on a Mac)
+        run: |
+          git clone -q https://github.com/dscharrer/innoextract.git build/innoextract-src
+          git -C build/innoextract-src checkout -q "$INNOEXTRACT_COMMIT"
+          DEPS="$GITHUB_WORKSPACE/build/deps"
+          # zlib and bzip2: macOS's own (in every Mac; no static copies to find).
+          SDK="$(xcrun --show-sdk-path)"
+          cmake -S build/innoextract-src -B build/innoextract -DCMAKE_BUILD_TYPE=Release -DUSE_STATIC_LIBS=ON \
+            -DCMAKE_OSX_ARCHITECTURES="$ARCHS" -DCMAKE_PREFIX_PATH="$DEPS" -DBoost_ROOT="$DEPS" -DBoost_NO_SYSTEM_PATHS=ON \
+            -DLZMA_INCLUDE_DIR="$DEPS/include" -DLZMA_LIBRARY="$DEPS/lib/liblzma.a" \
+            -DZLIB_INCLUDE_DIR="$SDK/usr/include" -DZLIB_LIBRARY="$SDK/usr/lib/libz.tbd" -DZLIB_LIBRARY_RELEASE="$SDK/usr/lib/libz.tbd" \
+            -DBZIP2_INCLUDE_DIR="$SDK/usr/include" -DBZIP2_LIBRARIES="$SDK/usr/lib/libbz2.tbd" -DBZIP2_LIBRARY_RELEASE="$SDK/usr/lib/libbz2.tbd"
+          cmake --build build/innoextract -j4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Nectar Setup (Apple Silicon and Intel)
+        run: |
+          for rid in osx-arm64 osx-x64; do
+            dotnet publish tools/setup-x -c Release -r $rid --self-contained \
+              -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o build/setup-$rid
+          done
+
+      - name: The app
+        run: |
+          VERSION=$(sed -n 's/^project(Nectar VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          APP="out/Nectar Setup.app"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/nectar/setup"
+          sed "s/@VERSION@/$VERSION/g" tools/setup-x/mac/Info.plist > "$APP/Contents/Info.plist"
+          clang -O2 -arch arm64 -arch x86_64 -mmacosx-version-min=12.0 -o build/launcher tools/setup-x/mac/launcher.c
+          # Each program signed ad hoc on its own (Apple Silicon runs nothing
+          # unsigned), before it goes in: the app itself isn't sealed, so
+          # make-release.ps1 can add the 3DS files to it on Windows.
+          for f in build/launcher "build/setup-osx-arm64/Nectar Setup" "build/setup-osx-x64/Nectar Setup" \
+                   build/mac/tools/nectar-convert/nectar-convert build/innoextract/innoextract; do
+            codesign --force -s - "$f"
+            codesign --verify "$f"
+          done
+          cp build/launcher "$APP/Contents/MacOS/Nectar Setup"
+          cp "build/setup-osx-arm64/Nectar Setup" "$APP/Contents/MacOS/Nectar Setup-arm64"
+          cp "build/setup-osx-x64/Nectar Setup" "$APP/Contents/MacOS/Nectar Setup-x64"
+          cp build/mac/tools/nectar-convert/nectar-convert build/innoextract/innoextract "$APP/Contents/Resources/nectar/setup/"
+          # The icon, from art/icon.png.
+          mkdir -p build/icon.iconset
+          for s in 16 32 128 256 512; do
+            sips -z $s $s art/icon.png --out build/icon.iconset/icon_${s}x${s}.png > /dev/null
+            sips -z $((s*2)) $((s*2)) art/icon.png --out build/icon.iconset/icon_${s}x${s}@2x.png > /dev/null
+          done
+          iconutil -c icns build/icon.iconset -o "$APP/Contents/Resources/icon.icns"
+          chmod 755 "$APP/Contents/MacOS/"* "$APP/Contents/Resources/nectar/setup/"*
+          lipo -info "$APP/Contents/MacOS/Nectar Setup" "$APP/Contents/Resources/nectar/setup/"*
+          otool -L "$APP/Contents/Resources/nectar/setup/"*
+          tar -czf nectar-mac.tar.gz -C out .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nectar-mac
+          path: nectar-mac.tar.gz

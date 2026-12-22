@@ -3,8 +3,12 @@
 // with it:
 //   saves/HuniePopSaveData1.game   the save (falls back to
 //                                  saves/HuniePopSaveData.game, as the PC's
-//                                  save code does); written back as ...1.game
-//   saves/HuniePopSaveData1.game.bak   the session's starting save, made
+//                                  save code does); written back as ...1.game.
+//                                  The January 23 build's is its own name,
+//                                  saves/HuniePopSaveData.game (falling back
+//                                  to ...1.game), so it goes back to that PC
+//                                  as it is
+//   <the save>.bak                 the session's starting save, made
 //                                  before the first write
 //   saves/HuniePopSaveData1.game.HPBF1   a save found in HuniePop3DS's
 //                                  format, as it was: the save is then
@@ -50,6 +54,10 @@ public:
     // whether the build is censored.
     const std::string& game_version() const { return version_; }
     bool censored_build() const { return censored_build_; }
+    // The game was converted from the January 23, 2015 build (the
+    // manifest's game build): its rules (no ending, no Alpha Mode...) and
+    // its saves' format (save::SaveGame::set_january_format).
+    bool january() const { return january_; }
     // The official patch file (huniepop_uncensored_patch.game) is there.
     bool uncensor_patch() const { return uncensor_patch_; }
     // The PC's rule (at its start): a censored save turns uncensored, and
@@ -85,6 +93,11 @@ public:
     const char* location_name(int id) const;
 
 private:
+    // The save's file (and the other name, read when it's missing): the
+    // January 23 build's own name for it, else 1.2.0's.
+    const char* save_path() const;
+    const char* other_save_path() const;
+    const char* backup_path() const;
     void read_game_info();
     void read_names();
     void read_bonus();
@@ -99,6 +112,7 @@ private:
     bool backed_up_ = false;
     std::string version_;
     bool censored_build_ = true;
+    bool january_ = false;
     bool uncensor_patch_ = false;
     int love_potions_ = -1;
     struct Name {

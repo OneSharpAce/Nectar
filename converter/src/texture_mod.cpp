@@ -2,6 +2,7 @@
 
 #include "nectar/converter/byte_reader.h"
 
+#include <algorithm>
 #include <cstdlib>
 #include <sstream>
 
@@ -60,12 +61,19 @@ bool parse_atlas_table(const std::string& text, AtlasTable* out, std::string* er
             return false;
         };
         if (kind == "atlas") {
-            // atlas <girl> <file>:<path id> crc32=<hex>
+            // atlas <girl> <file>:<path id> crc32=<hex> [crc32=<hex>...]
+            // (the first the current build's, then other builds' where theirs differs)
             AtlasTable::Atlas a;
             std::string ref, crc;
             ls >> a.girl >> ref >> crc;
             const std::size_t colon = ref.rfind(':');
             if (colon == std::string::npos || !crc_value(crc, &a.original)) return bad();
+            for (std::string more; ls >> more;) {
+                if (more[0] == '#') break;
+                std::uint32_t v = 0;
+                if (!crc_value(more, &v)) return bad();
+                a.also.push_back(v);
+            }
             a.file = ref.substr(0, colon);
             a.path_id = static_cast<std::int32_t>(std::strtol(ref.c_str() + colon + 1, nullptr, 10));
             out->atlases.push_back(a);
@@ -91,6 +99,10 @@ bool parse_atlas_table(const std::string& text, AtlasTable* out, std::string* er
     return true;
 }
 
+bool AtlasTable::Atlas::own(std::uint32_t crc) const {
+    return crc == original || std::find(also.begin(), also.end(), crc) != also.end();
+}
+
 std::uint32_t atlas_crc(const AssetSet& set, const std::string& file, std::int32_t path_id) {
     const UnityRef r = set.ref(set.find_file(file), path_id);
     std::vector<std::uint8_t> bytes;
@@ -109,7 +121,7 @@ ModFound find_texture_mod(const AtlasTable& table, const AssetSet& installed, co
     for (const AtlasTable::Atlas& a : table.atlases) {
         const std::uint32_t c = atlas_crc(installed, a.file, a.path_id);
         crcs[a.girl] = c;
-        if (c != a.original) found.changed.push_back(a.girl);
+        if (!a.own(c)) found.changed.push_back(a.girl);
     }
     if (found.changed.empty()) {
         if (backup) found.notes.push_back("resources.assets is the game's own: resources.assets.bak isn't used");
@@ -138,7 +150,7 @@ ModFound find_texture_mod(const AtlasTable& table, const AssetSet& installed, co
     bool backup_original = backup != nullptr;
     if (backup) {
         for (const AtlasTable::Atlas& a : table.atlases) {
-            backup_original = backup_original && atlas_crc(*backup, a.file, a.path_id) == a.original;
+            backup_original = backup_original && a.own(atlas_crc(*backup, a.file, a.path_id));
         }
         if (!backup_original) found.notes.push_back("resources.assets.bak isn't the game's own resources.assets: not used");
     }

@@ -24,6 +24,11 @@ struct ScriptRead {
 ScriptRead read_mono_behaviour(const AssetSet& set, const UnityRef& ref, const std::vector<std::uint8_t>& bytes);
 ScriptRead read_mono_behaviour(const AssetSet& set, const UnityRef& ref);
 
+// The game build the files are from (unity_script.h's GameBuild), by which
+// build's fields read its build-settings object exactly; Current if none does.
+// Doesn't change the build in use: set_game_build(detect_game_build(set)).
+GameBuild detect_game_build(const AssetSet& set);
+
 struct PrefabComponent {
     int class_id = 0;
     std::string script;     // MonoBehaviours only

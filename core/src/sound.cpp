@@ -437,7 +437,15 @@ void Sounds::play_voice(const char* girl, const char* clip, float volume) {
     voice_seconds_ = c.rate ? static_cast<float>(c.samples) / static_cast<float>(c.rate) : 0;
     voice_start_us_ = platform::now_us();
     voice_paused_us_ = voice_pause_at_us_ = 0;
-    platform::log("voice: %s (%.2f s)%s", clip, voice_seconds_, voice_.voice < 0 ? ": didn't start" : "");
+    // A line begun while the game is paused (the phone or START's menu
+    // open, e.g. her first line as the arrival ends behind the phone) waits
+    // with it, as the PC's paused dialog does.
+    if (voice_held_ && voice_.voice >= 0) {
+        audio::set_paused(voice_.voice, true);
+        voice_pause_at_us_ = voice_start_us_;
+    }
+    platform::log("voice: %s (%.2f s)%s%s", clip, voice_seconds_, voice_.voice < 0 ? ": didn't start" : "",
+                  voice_held_ && voice_.voice >= 0 ? " (held: the game is paused)" : "");
 }
 
 float Sounds::voice_heard() const {
@@ -451,6 +459,7 @@ void Sounds::stop_voice(const char* why) {
 }
 
 void Sounds::pause_voice(bool paused) {
+    voice_held_ = paused; // (a voice started meanwhile waits too: play_voice)
     if (voice_.voice < 0) return;
     audio::set_paused(voice_.voice, paused);
     if (paused && !voice_pause_at_us_) voice_pause_at_us_ = platform::now_us();

@@ -324,6 +324,9 @@ void TitleScreen::set_group_alpha(int node, float a) {
 void TitleScreen::on_phase_done(void* self) { static_cast<TitleScreen*>(self)->phase_done_ = true; }
 
 int TitleScreen::take_game_request() {
+    // (Only once both screens have shown the full black: the game's load
+    // then holds them black, not the title's art faintly under 98%.)
+    if (game_request_ < 0 || black_draws_ < 2) return -1;
     const int r = game_request_;
     game_request_ = -1;
     return r;
@@ -637,12 +640,17 @@ void TitleScreen::set_notes() {
     // The game's build version (the converter reads it from the game's data)
     // over Nectar's (Nectar's own change from the PC: it shows the game's
     // alone). One space each, the numbers not lined up (the digits' widths
-    // differ anyway). The censor note from the save's flag, as the PC.
+    // differ anyway). The censor note from the save's flag, as the PC. Its
+    // censored words are written here, the same for every copy (the store
+    // copies' own words differ by where the game came from).
     char version[96];
-    const char* game = store_->game_version().empty() ? "? (convert again)" : store_->game_version().c_str();
+    // (The January 23 build has no version of its own: Nectar names it.)
+    const char* game = store_->january()                ? "January 23"
+                       : store_->game_version().empty() ? "? (convert again)"
+                                                        : store_->game_version().c_str();
     std::snprintf(version, sizeof version, "HuniePop: %s\nNectar: %s", game, version_string());
     scene_.set_text(n_.note_version, version);
-    scene_.set_text(n_.note_censor, store_->uncensored() ? "Uncensored" : game_text(GameText::StandardBuild));
+    scene_.set_text(n_.note_censor, store_->uncensored() ? "Uncensored" : "Standard Build");
 }
 
 void TitleScreen::refresh_slot() {
@@ -1067,9 +1075,13 @@ void TitleScreen::update(float dt, const input::State& raw) {
                 // game starts it. Anything else: the placeholder note.
                 if (leaving_gender_ < 0 && store_->game().slot(leaving_slot_).started) {
                     game_request_ = leaving_slot_;
+                    fade_ = 1;
+                    black_draws_ = 0;
                 } else if (leaving_gender_ >= 0 && !store_->game().slot(leaving_slot_).started) {
                     store_->game().set_slot_int(leaving_slot_, "settingsGender", leaving_gender_);
                     game_request_ = leaving_slot_;
+                    fade_ = 1;
+                    black_draws_ = 0;
                 } else {
                     show_placeholder(nullptr);
                 }
@@ -1213,6 +1225,7 @@ void TitleScreen::draw(gfx::Screen screen) {
         const float w = gfx::screen_width(screen);
         gfx::fill_rect(0, 0, w, gfx::kScreenHeight, {0, 0, 0, static_cast<std::uint8_t>(fade_ * 255 + 0.5f)});
     }
+    if (game_request_ >= 0 && fade_ >= 1) ++black_draws_;
     // The focus frame (the gallery's pale frame, 2 px, 3 px out).
     float x0, y0, x1, y1;
     if (screen == gfx::Screen::Bottom && focus_shown_ && focus_ >= 0 && state_ != State::Credits && focus_art(focus_, &x0, &y0, &x1, &y1)) {

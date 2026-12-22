@@ -1,6 +1,7 @@
 # The girls' sprite atlases in resources.assets (each girl's collection, through
 # its material, to the texture) and CRC-32s of their stored pixels: the game's
-# own (GOG HuniePop, resources.assets 454,849,740 bytes) and known texture
+# own (GOG HuniePop, resources.assets 454,849,740 bytes; a second crc32 where
+# the January 23, 2015 build's differs) and known texture
 # mods'. Numbers only: no art.
 atlas venus resources.assets:54 crc32=54d3cb41
 atlas celeste resources.assets:62 crc32=bc646fb1
@@ -11,7 +12,7 @@ atlas momo resources.assets:69 crc32=6843751d
 atlas beli resources.assets:79 crc32=0ba74aab
 atlas lola resources.assets:83 crc32=e9894af5
 atlas kyu resources.assets:88 crc32=20780839
-atlas audrey resources.assets:92 crc32=764db939
+atlas audrey resources.assets:92 crc32=764db939 crc32=66d54aaf # (the second: the January 23 build's; her panties' sprite is taller)
 atlas jessie resources.assets:98 crc32=bbeb8152
 atlas kyanna resources.assets:99 crc32=741c2a1c
 

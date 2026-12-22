@@ -1,6 +1,7 @@
 #include "nectar/converter/unity_script.h"
 
 #include "nectar/converter/generated/unity_schema.h"
+#include "nectar/converter/generated/unity_schema_january23.h"
 #include "nectar/converter/unity_assets.h"
 
 #include <cstdio>
@@ -11,8 +12,21 @@ namespace {
 
 using unity_schema::Field;
 using unity_schema::Kind;
-using unity_schema::kFields;
-using unity_schema::kTypes;
+
+// Each game build's field table (GameBuild's order), and the one in use.
+struct Schema {
+    const Field* fields;
+    const unity_schema::Type* types;
+    int type_count;
+};
+constexpr Schema kSchemas[] = {
+    {unity_schema::kFields, unity_schema::kTypes, static_cast<int>(sizeof unity_schema::kTypes / sizeof unity_schema::kTypes[0])},
+    {unity_schema::january23::kFields, unity_schema::january23::kTypes,
+     static_cast<int>(sizeof unity_schema::january23::kTypes / sizeof unity_schema::january23::kTypes[0])},
+};
+static_assert(sizeof kSchemas / sizeof kSchemas[0] == kGameBuildCount, "a field table for each GameBuild");
+GameBuild g_build = GameBuild::Current;
+const Schema& schema() { return kSchemas[static_cast<int>(g_build)]; }
 
 // Deepest level of nested custom classes Unity writes; a field whose class
 // would sit deeper is left out. Unity documents "7", counting the script
@@ -135,9 +149,9 @@ bool read_field(ByteReader& r, const Field& field, int depth, ScriptValue* v, st
 
 bool read_class(ByteReader& r, int type_index, int depth, ScriptValue* out, std::string* error) {
     out->type = ScriptValue::Type::Object;
-    const unity_schema::Type& t = kTypes[type_index];
+    const unity_schema::Type& t = schema().types[type_index];
     for (int i = 0; i < t.field_count; ++i) {
-        const Field& f = kFields[t.first_field + i];
+        const Field& f = schema().fields[t.first_field + i];
         // Past the depth limit Unity leaves a custom-class field out
         // entirely (an array of them too: no count).
         if (f.kind == Kind::Class && depth + 1 > kMaxClassDepth) continue;
@@ -177,10 +191,21 @@ const ScriptValue* ScriptValue::field(const char* name) const {
     return nullptr;
 }
 
+void set_game_build(GameBuild build) { g_build = build; }
+GameBuild game_build() { return g_build; }
+
+const char* game_build_name(GameBuild build) {
+    switch (build) {
+        case GameBuild::January23: return "January 23, 2015";
+        case GameBuild::Current: break;
+    }
+    return "1.2.0 or later";
+}
+
 int find_schema_type(const std::string& full_name, const std::string& assembly) {
-    const int count = static_cast<int>(sizeof kTypes / sizeof kTypes[0]);
-    for (int i = 0; i < count; ++i) {
-        if (full_name == kTypes[i].name && (assembly.empty() || assembly == kTypes[i].assembly)) return i;
+    const Schema& s = schema();
+    for (int i = 0; i < s.type_count; ++i) {
+        if (full_name == s.types[i].name && (assembly.empty() || assembly == s.types[i].assembly)) return i;
     }
     return -1;
 }

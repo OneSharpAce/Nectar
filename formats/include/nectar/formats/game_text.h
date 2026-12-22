@@ -24,7 +24,7 @@ enum class GameText : std::uint16_t {
     YouveLearned, AddedToHunieBee, ReceivedQuote, QuoteFrom, YouGaveThe, QuoteTo, HunieBeeFromKyu,
     NoMessagesYet, SentBy, Random,
     Pleasure, Affection, Passion, Sentiment,
-    NotGoodTimeToTravel, NoGirlsYet, StandardBuild,
+    NotGoodTimeToTravel, NoGirlsYet,
     FoodType, NutritionValue, AlcoholicValue, GiftValue, SentimentNeeded, InStock, SaveData,
     HairstyleEnd, CantOrderWhileDatingTagged, StrayCatsHint,
     Count
@@ -88,7 +88,6 @@ inline constexpr GameTextEntry kGameTexts[] = {
     {"Sentiment", 0x5B321AB4u, 10, false},
     {"NotGoodTimeToTravel", 0x466A2C76u, 26, false},
     {"NoGirlsYet", 0x22A1DA53u, 15, false},
-    {"StandardBuild", 0x2C72F008u, 14, false},
     {"FoodType", 0x7705E16Fu, 9, false},
     {"NutritionValue", 0xC6FB8660u, 17, false},
     {"AlcoholicValue", 0x73343BE6u, 17, false},

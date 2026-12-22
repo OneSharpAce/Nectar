@@ -98,7 +98,7 @@ namespace NectarSetup
         }
 
         // Unpacks and checks `file`; when it's the mod, its resources.assets
-        // goes to setup\mods. Null when it's the mod, else why not.
+        // goes to Places.ModsDir. Null when it's the mod, else why not.
         public static async Task<string> Verify(string file, string dataDir)
         {
             string work = Path.Combine(Places.Downloads, "mod-check");

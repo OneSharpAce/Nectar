@@ -39,7 +39,7 @@ namespace NectarSetup
         public LinkLabel Details;
         // The menu bar
         public MenuStrip MenuBar;
-        public ToolStripMenuItem ManualMake, CleanInstallItem, OpenFolderItem;
+        public ToolStripMenuItem ManualMake, CleanInstallItem, OpenFolderItem, DeleteCacheItem, ViewLogItem, OpenLogsItem;
         // The hover tips: what a found / not found note means.
         public ToolTip Tips = new ToolTip { AutoPopDelay = 20000, InitialDelay = 300, ReshowDelay = 100 };
         public TextBox Log;
@@ -75,14 +75,21 @@ namespace NectarSetup
             using (var b = new Bitmap(icon, 64, 64)) Icon = Icon.FromHandle(b.GetHicon());
 
             // The menu bar: Advanced (converting for a manual install, a clean
-            // install, opening the 3ds folder).
+            // install, opening the 3ds folder, deleting the cache when done) and
+            // Logs (the last run's log, the logs' folder).
             MenuBar = new MenuStrip { BackColor = Theme.Page, Dock = DockStyle.Top, Padding = new Padding(6, 2, 0, 2) };
             var advanced = new ToolStripMenuItem("Advanced");
             ManualMake = new ToolStripMenuItem("Convert files for manual installation");
             CleanInstallItem = new ToolStripMenuItem("Clean install (send everything again)");
             OpenFolderItem = new ToolStripMenuItem("Open the 3ds folder");
-            advanced.DropDownItems.AddRange(new ToolStripItem[] { ManualMake, CleanInstallItem, OpenFolderItem });
+            DeleteCacheItem = new ToolStripMenuItem("Delete the cache when done");
+            advanced.DropDownItems.AddRange(new ToolStripItem[] { ManualMake, CleanInstallItem, OpenFolderItem, DeleteCacheItem });
+            var logs = new ToolStripMenuItem("Logs");
+            ViewLogItem = new ToolStripMenuItem("View latest log");
+            OpenLogsItem = new ToolStripMenuItem("Open log folder");
+            logs.DropDownItems.AddRange(new ToolStripItem[] { ViewLogItem, OpenLogsItem });
             MenuBar.Items.Add(advanced);
+            MenuBar.Items.Add(logs);
             // (The body first: the menu bar, added last, docks first, at the top.)
             body = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = Theme.Page, Size = new Size(W, 900) };
             Controls.Add(body);

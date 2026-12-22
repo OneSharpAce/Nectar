@@ -1,5 +1,6 @@
 // Nectar Setup: the setup window, in the Nectar folder beside
-// setup\ and 3ds\. `--root <dir>`: another Nectar folder (testing).
+// setup\ and 3ds\. `--root <dir>`: another Nectar folder (testing);
+// `--store <dir>`: another folder for what Setup keeps (testing).
 // The mock: `--mock <state> --shot <png>` fills the window as in that state
 // (ready, working, done and the others in Mock.Fill) and draws it to a
 // picture (nothing runs).
@@ -29,6 +30,7 @@ namespace NectarSetup
                 if (args[i] == "--downloads") Places.DownloadsOverride = System.IO.Path.GetFullPath(args[i + 1]);
                 if (args[i] == "--autorun") MainForm.Autorun = args[i + 1];
                 if (args[i] == "--move-to") Places.MoveTargetOverride = System.IO.Path.GetFullPath(args[i + 1]);
+                if (args[i] == "--store") Places.StoreOverride = System.IO.Path.GetFullPath(args[i + 1]);
             }
             if (Array.IndexOf(args, "--tick-mod") >= 0) MainForm.TickModAtStart = true; // (testing the mod's watch)
             // No Windows "unhandled exception" box: an error the window

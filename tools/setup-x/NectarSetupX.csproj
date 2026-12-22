@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Nectar Setup for Windows, Linux and Mac: Avalonia on .NET 8 (macOS 12
+       and later, both Intel and Apple Silicon). Being built beside
+       tools/setup (Windows Forms) until it replaces it. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>Nectar Setup</AssemblyName>
+    <RootNamespace>NectarSetup</RootNamespace>
+    <Product>Nectar</Product>
+    <Description>Nectar Setup: makes the 3DS files from your own copy of HuniePop</Description>
+    <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.0" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.0" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.0" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.0" />
+    <PackageReference Include="Avalonia.Headless" Version="11.3.0" />
+    <PackageReference Include="SharpCompress" Version="0.50.10" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\art\icon.png" LogicalName="icon.png" />
+    <!-- Shared with the Windows Forms setup (nothing in them is Windows-only). -->
+    <Compile Include="..\setup\Ftp.cs" Link="Ftp.cs" />
+    <Compile Include="..\setup\Cias.cs" Link="Cias.cs" />
+    <Compile Include="..\setup\AzaharSound.cs" Link="AzaharSound.cs" />
+  </ItemGroup>
+
+</Project>

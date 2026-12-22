@@ -29,9 +29,40 @@ bool SaveGame::load(const std::uint8_t* data, std::size_t size, std::string* err
         }
     }
     root_ = doc_.root;
-    repair_old_slots();
+    if (!january_format_) repair_old_slots(); // (the January build's slots never have them)
+    else strip_valentine_fields();
     return true;
 }
+
+void SaveGame::strip_valentine_fields() {
+    // The January 23 build's SaveFile has none of the Valentine's update's
+    // fields: a save made by a later build loses them here, as that PC
+    // would drop them when it saves (its class has nowhere to keep them),
+    // so January's rules always see what its own save would hold (no
+    // ending shown, no Alpha Mode). Out of the slots' class layout and every
+    // object of it; what only they referred to isn't written again.
+    static const char* const kFields[] = {"failureDateCount", "drinksGivenOut", "chatSessionCount", "endingSceneShown",
+                                          "pantiesTurnedIn", "alphaModeActive", "alphaModeWins"};
+    int file_def = -1;
+    for (int s : slots_) {
+        if (s >= 0) file_def = doc_.objects[static_cast<std::size_t>(s)].class_def;
+    }
+    if (file_def < 0) return;
+    nrbf::ClassDef& c = doc_.classes[static_cast<std::size_t>(file_def)];
+    for (const char* name : kFields) {
+        const int m = c.member_index(name);
+        if (m < 0) continue;
+        c.members.erase(c.members.begin() + m);
+        c.types.erase(c.types.begin() + m);
+        for (nrbf::Object& o : doc_.objects) {
+            if (o.kind == nrbf::Object::Kind::Class && o.class_def == file_def && m < static_cast<int>(o.values.size())) {
+                o.values.erase(o.values.begin() + m);
+            }
+        }
+    }
+}
+
+bool SaveGame::january_format_ = false;
 
 void SaveGame::repair_old_slots() {
     // The PC's check of each slot as it loads: a slot from before the game
@@ -194,9 +225,16 @@ void SaveGame::create() {
                             {"gifts", cls("InventoryItemSaveData[]", 2)}, {"dateGifts", cls("InventoryItemSaveData[]", 2)},
                             {"girls", sys(dict_ig)}, {"messages", sys(list_msg)}, {"storeGifts", cls("StoreItemSaveData[]", 2)},
                             {"storeUnique", cls("StoreItemSaveData[]", 2)}, {"storeFood", cls("StoreItemSaveData[]", 2)},
-                            {"storeDrinks", cls("StoreItemSaveData[]", 2)}, {"failureDateCount", i32}, {"drinksGivenOut", i32},
-                            {"chatSessionCount", i32}, {"endingSceneShown", b}, {"pantiesTurnedIn", sys(list_int)},
-                            {"alphaModeActive", b}, {"alphaModeWins", i32}});
+                            {"storeDrinks", cls("StoreItemSaveData[]", 2)}});
+    // The Valentine's update's fields (not in the January 23 build's saves).
+    if (!january_format_) {
+        for (auto& m : std::vector<std::pair<std::string, TypeInfo>>{
+                 {"failureDateCount", i32}, {"drinksGivenOut", i32}, {"chatSessionCount", i32}, {"endingSceneShown", b},
+                 {"pantiesTurnedIn", sys(list_int)}, {"alphaModeActive", b}, {"alphaModeWins", i32}}) {
+            d.classes[static_cast<std::size_t>(c_file)].members.push_back(m.first);
+            d.classes[static_cast<std::size_t>(c_file)].types.push_back(m.second);
+        }
+    }
     const int c_dict_ii = def(dict_ii, -1, {{"Version", i32}, {"Comparer", sys(comparer)}, {"HashSize", i32}, {"KeyValuePairs", sys(kvp_ii + "[]")}});
     const int c_dict_ig = def(dict_ig, -1, {{"Version", i32}, {"Comparer", sys(comparer)}, {"HashSize", i32}, {"KeyValuePairs", sys(kvp_ig + "[]")}});
     const int c_list_msg = def(list_msg, -1, {{"_items", cls("MessageSaveData[]", 2)}, {"_size", i32}, {"_version", i32}});
@@ -293,12 +331,15 @@ void SaveGame::create() {
         const int messages = object(c_list_msg, {Value::ref(array(7, cls("MessageSaveData", 2), {})), v0, v0});
         const int store[4] = {items(12, c_store, {v0, f}, "StoreItemSaveData"), items(12, c_store, {v0, f}, "StoreItemSaveData"),
                               items(12, c_store, {v0, f}, "StoreItemSaveData"), items(12, c_store, {v0, f}, "StoreItemSaveData")};
-        const int panties = list_of_ints({}, 0, 0);
         d.objects[static_cast<std::size_t>(file)].values = {
                 f, f, Value::int32(-1), f, Value::int32(1), v0, v0, Value::int32(9), Value::int32(5), v0, v0, v0,
                 Value::ref(traits), Value::ref(inventory), Value::ref(gifts), Value::ref(date_gifts), Value::ref(girls),
-                Value::ref(messages), Value::ref(store[0]), Value::ref(store[1]), Value::ref(store[2]), Value::ref(store[3]),
-                Value::int32(1), Value::int32(1), Value::int32(1), f, Value::ref(panties), f, v0};
+                Value::ref(messages), Value::ref(store[0]), Value::ref(store[1]), Value::ref(store[2]), Value::ref(store[3])};
+        if (!january_format_) {
+            const int panties = list_of_ints({}, 0, 0);
+            for (const Value& v : {Value::int32(1), Value::int32(1), Value::int32(1), f, Value::ref(panties), f, v0})
+                d.objects[static_cast<std::size_t>(file)].values.push_back(v);
+        }
     }
     d.objects[static_cast<std::size_t>(files)].values = slot_refs;
     d.objects[static_cast<std::size_t>(files)].lengths = {4};

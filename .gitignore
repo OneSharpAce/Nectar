@@ -29,4 +29,6 @@ tools/savecheck/bin/
 tools/savecheck/obj/
 tools/setup/bin/
 tools/setup/obj/
+tools/setup-x/bin/
+tools/setup-x/obj/
 __pycache__/

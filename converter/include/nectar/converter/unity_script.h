@@ -30,7 +30,18 @@ struct ScriptValue {
     const ScriptValue* field(const char* name) const;
 };
 
-// Index in unity_schema::kTypes of the type with this full name (and
+// The game build whose scripts are read: their serialized fields differ
+// between builds (generated/unity_schema*.h, one table each). Current: the
+// Valentine's update and later (1.2.0); January23: the January 23, 2015
+// build (the speedrun version), with fewer fields. Chosen once per run by
+// detect_game_build (unity_scene.h), before anything is read.
+enum class GameBuild : std::uint8_t { Current = 0, January23 = 1 };
+constexpr int kGameBuildCount = 2;
+void set_game_build(GameBuild build);
+GameBuild game_build();
+const char* game_build_name(GameBuild build); // for logs and reports
+
+// Index in the current build's field table of the type with this full name (and
 // assembly, without ".dll"; empty matches any). -1 if absent.
 int find_schema_type(const std::string& full_name, const std::string& assembly = {});
 

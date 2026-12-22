@@ -30,6 +30,11 @@ namespace NectarSetup
         Links links = new Links();
         string data;                 // HuniePop_Data
         bool modInGame, modReady, checkingMod, working;
+        // The January 23, 2015 build (the converter says, reading the game's
+        // data): its save is HuniePopSaveData.game, on the card too (so it
+        // goes back to that PC as it is).
+        bool january;
+        string SaveName => january ? "HuniePopSaveData.game" : "HuniePopSaveData1.game";
         readonly List<(string From, string To)> saveFiles = new List<(string, string)>();
         string azaharExe, azaharSd, sdRoot, ftpAddress = "";
         bool cleanInstall; // Advanced > Clean install: every file sent again
@@ -94,6 +99,13 @@ namespace NectarSetup
                 finally { cleanInstall = false; }
             };
             OpenFolderItem.Click += (s, e) => Process.Start(new ProcessStartInfo("explorer.exe", "\"" + Path.Combine(Places.Root, "3ds") + "\"") { UseShellExecute = true });
+            DeleteCacheItem.Click += (s, e) => ToggleDeleteCache();
+            ViewLogItem.Click += (s, e) => ViewLog();
+            OpenLogsItem.Click += (s, e) =>
+            {
+                Directory.CreateDirectory(Places.Logs);
+                Process.Start(new ProcessStartInfo("explorer.exe", "\"" + Places.Logs + "\"") { UseShellExecute = true });
+            };
             foreach (Segment g in new[] { ToAzahar, ToSd, ToWifi }) g.CheckedChanged += (s, e) => { if (((Segment)s).Checked) ShowTarget(); };
             WherePick.Click += async (s, e) => await PickWhere();
             WhereBox.TextChanged += (s, e) =>
@@ -110,7 +122,67 @@ namespace NectarSetup
             look.Start();
         }
 
-        void Say(string text) { Log.AppendText(text + "\r\n"); }
+        // A line in the details, and in logs\setup.log (once Start has begun it).
+        bool logging;
+        void Say(string text)
+        {
+            Log.AppendText(text + "\r\n");
+            if (!logging) return;
+            try { File.AppendAllText(Places.SetupLog, text + "\r\n"); }
+            catch (Exception) { }
+        }
+
+        // setup.log begun for this run: the last one kept as setup-old.log.
+        void StartLog()
+        {
+            try
+            {
+                Directory.CreateDirectory(Places.Logs);
+                string old = Path.Combine(Places.Logs, "setup-old.log");
+                if (File.Exists(Places.SetupLog)) File.Move(Places.SetupLog, old, true);
+                string version = Places.FirstLine(Path.Combine(Places.Root, "version.txt"));
+                File.WriteAllText(Places.SetupLog, string.Format("Nectar Setup's log, {0:yyyy-MM-dd HH:mm}\r\nVersion: {1}\r\nNectar folder: {2}\r\nSetup's files: {3}\r\n\r\n",
+                    DateTime.Now, version.Length > 0 ? version : "(no version.txt)", Places.Root, Places.Store));
+                logging = true;
+            }
+            catch (Exception) { }
+        }
+
+        // Logs > View latest log: setup.log in the program Windows opens .log
+        // files with (Windows asks which, when none is set).
+        void ViewLog()
+        {
+            if (!File.Exists(Places.SetupLog))
+            {
+                MessageBox.Show(this, "There's no log yet. Setup writes one each time it runs.", "Nectar Setup");
+                return;
+            }
+            try { Process.Start(new ProcessStartInfo(Places.SetupLog) { UseShellExecute = true }); }
+            catch (Exception)
+            {
+                // (No program for .log files: Windows' "Open with" box.)
+                try { Process.Start(new ProcessStartInfo("rundll32.exe", "shell32.dll,OpenAs_RunDLL " + Places.SetupLog) { UseShellExecute = false }); }
+                catch (Exception e) { MessageBox.Show(this, "The log couldn't be opened: " + e.Message + "\n\n" + Places.SetupLog, "Nectar Setup"); }
+            }
+        }
+
+        // Advanced > Delete the cache when done: ticking it warns first.
+        void ToggleDeleteCache()
+        {
+            if (!DeleteCacheItem.Checked)
+            {
+                if (MessageBox.Show(this, "After each convert, Setup deletes its cache, the downloaded art and the mod (about 700 MB, in " +
+                        Places.Store + "). Converting again will take about 15 minutes longer, and the mod will need downloading again.",
+                        "Delete the cache when done", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
+                Places.Remember(Places.DeleteCacheFile, "on");
+                DeleteCacheItem.Checked = File.Exists(Places.DeleteCacheFile);
+            }
+            else
+            {
+                try { File.Delete(Places.DeleteCacheFile); } catch (Exception) { }
+                DeleteCacheItem.Checked = File.Exists(Places.DeleteCacheFile);
+            }
+        }
 
         // An error nothing else caught: in the status line, the whole of it in the details.
         public void ShowError(Exception x)
@@ -155,8 +227,19 @@ namespace NectarSetup
                 ModDownload.Enabled = ModPick.Enabled = false;
                 return;
             }
+            StartLog();
             CheckFolder();
             links = Links.Load();
+            // What an older Setup wrote in setup\ moved to its own folder
+            // first (the remembered paths and the mod's check below look there).
+            if (Places.HasOldFiles)
+            {
+                Status.Text = "Moving Setup's saved files to " + Places.Store + "...";
+                int moved = await Task.Run(() => Places.MoveOldFiles());
+                if (moved > 0) Say("Setup's saved files (cache, downloads, mod, logs, backups, remembered places) moved to " + Places.Store + ".");
+                Status.Text = "";
+            }
+            DeleteCacheItem.Checked = File.Exists(Places.DeleteCacheFile);
             modReady = File.Exists(Places.ModFile);
             if (modReady || TickModAtStart) ModBox.Checked = true; // (downloaded before: it's wanted)
             ftpAddress = Places.FirstLine(Places.FtpAddressFile);
@@ -177,21 +260,21 @@ namespace NectarSetup
         }
 
         // ---- The folder ----------------------------------------------------------
-        // In OneDrive: a warning (OneDrive would upload ~1.5 GB, and can make the
+        // In OneDrive: a warning (OneDrive would upload ~800 MB, and can make the
         // files online-only so copying fails). Can't be written (Program Files, a
         // locked folder, ransomware protection): a warning, and Convert waits.
         // Either way the button moves Nectar to the user's own folder.
         bool folderLocked;
 
         public static string FolderWarning(bool oneDrive) => oneDrive
-            ? "⚠  This Nectar folder is in OneDrive. Setup makes about 1.5 GB of files here, which OneDrive would upload, and it can make them online-only so copying fails."
+            ? "⚠  This Nectar folder is in OneDrive. Setup makes about 800 MB of files here, which OneDrive would upload, and it can make them online-only so copying fails."
             : "⚠  Setup can't save files in this folder (Windows doesn't allow it here).";
 
         public static string MoveButton(string to) => "Move to " + to;
 
         void CheckFolder()
         {
-            folderLocked = !(Places.CanWrite(Places.Here) && Places.CanWrite(Places.Nectar));
+            folderLocked = !(Places.CanWrite(Places.Store) && Places.CanWrite(Places.Nectar));
             bool oneDrive = Places.OneDriveOf(Places.Root) != null;
             string to = Places.MoveTarget;
             bool canMove = !string.Equals(Path.GetFullPath(to).TrimEnd('\\'), Path.GetFullPath(Places.Root).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
@@ -203,7 +286,8 @@ namespace NectarSetup
 
         // Nectar copied to the user's own folder (deleting nothing here), then
         // started from there. One already there is opened instead. Left out:
-        // the converted game and the converter's cache (made again) and the logs.
+        // the converted game (made again) and the logs. (The converter's cache
+        // and the mod are outside it, in Places.Store.)
         async Task MoveNectar()
         {
             string to = Places.MoveTarget, exe = Path.Combine(to, "Nectar Setup.exe");
@@ -218,7 +302,7 @@ namespace NectarSetup
             {
                 if (!File.Exists(exe))
                 {
-                    var skip = new[] { Places.Content, Places.Cache, Places.Logs }.Select(p => Path.GetFullPath(p).TrimEnd('\\')).ToList();
+                    var skip = new[] { Places.Content, Places.Logs }.Select(p => Path.GetFullPath(p).TrimEnd('\\')).ToList();
                     var files = Directory.EnumerateFiles(Places.Root, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true })
                         .Where(f => !skip.Any(s => f.StartsWith(s + "\\", StringComparison.OrdinalIgnoreCase))).ToList();
                     long total = files.Sum(f => new FileInfo(f).Length), done = 0;
@@ -267,7 +351,7 @@ namespace NectarSetup
         {
             foreach (string part in Autorun.Split(','))
             {
-                if (part == "make" && ManualMake.Enabled) await MakeFiles();
+                if (part == "make" && ManualMake.Enabled) { if (await MakeFiles()) Done(null); } // (as Advanced's)
                 else if (part == "clean") cleanInstall = true; // (for the deploys after it)
                 else if (part == "move") await MoveNectar();
                 else if (part.StartsWith("deploy"))
@@ -312,26 +396,30 @@ namespace NectarSetup
             UpdateMake();
             // The converter compares the girls' art with the game's own checksums.
             modInGame = false;
+            january = false;
             try
             {
                 RunResult scan = await Tool.Run(Places.Converter, new[] { "mod-scan", dataDir }, Path.Combine(Places.Logs, "mod-scan.log"));
+                january = scan.Err.Contains("game build: January 23");
                 if (scan.Code == 0)
                     foreach (Match m in Regex.Matches(scan.Out, @"installed crc32=([0-9a-f]+).*game's own crc32=([0-9a-f]+)"))
                         if (m.Groups[1].Value != m.Groups[2].Value) modInGame = true;
             }
             catch (Exception) { }
             FindGame.Enabled = true;
-            Note(GameNote, "✔  HuniePop found.", Theme.Good);
+            Note(GameNote, january ? "✔  HuniePop found (the January 23, 2015 version)." : "✔  HuniePop found.", Theme.Good);
 
             // The PC save, and the official patch and Kickstarter files beside the game.
             saveFiles.Clear();
             string saveFrom = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), @"AppData\LocalLow\HuniePot\HuniePop");
-            // (HuniePopSaveData1.game, else the older name; the copy always
-            // has the current name, never the old.)
-            foreach (string n in new[] { "HuniePopSaveData1.game", "HuniePopSaveData.game" })
+            // (HuniePopSaveData1.game, else the older name; the copy has the
+            // build's own name. The January 23 build saves under the older
+            // name: its first, then the other.)
+            foreach (string n in january ? new[] { "HuniePopSaveData.game", "HuniePopSaveData1.game" }
+                                         : new[] { "HuniePopSaveData1.game", "HuniePopSaveData.game" })
             {
                 string p = Path.Combine(saveFrom, n);
-                if (File.Exists(p)) { saveFiles.Add((p, Path.Combine(Places.Saves, "HuniePopSaveData1.game"))); break; }
+                if (File.Exists(p)) { saveFiles.Add((p, Path.Combine(Places.Saves, SaveName))); break; }
             }
             foreach (string n in new[] { "huniepop_uncensored_patch.game", "huniepop_kickstarter_bonus_6DAC2798E0.game" })
             {
@@ -534,11 +622,21 @@ namespace NectarSetup
             {
                 Directory.CreateDirectory(Places.Logs);
                 Directory.CreateDirectory(Places.Downloads);
-                // Room on the PC first: the converted game (the old one
-                // is replaced) and, the first time, the converter's cache.
-                long pcNeed = Math.Max(0, Places.NectarEstimate - Places.Bytes(Places.Content)) + (Directory.Exists(Places.Cache) ? 0 : Places.CacheEstimate);
+                // Room on the PC first: the converted game in the Nectar
+                // folder (the old one is replaced) and, the first time, the
+                // converter's cache in Setup's own folder (each on its drive).
+                long contentNeed = Math.Max(0, Places.NectarEstimate - Places.Bytes(Places.Content));
+                long cacheNeed = Directory.Exists(Places.Cache) ? 0 : Places.CacheEstimate;
+                string nectarDrive = Places.Drive(Places.Root), cacheDrive = Places.Drive(Places.Store);
+                if (string.Equals(nectarDrive, cacheDrive, StringComparison.OrdinalIgnoreCase))
+                {
+                    contentNeed += cacheNeed;
+                    cacheNeed = 0;
+                }
                 long pcFree = Places.FreeBytes(Places.Root);
-                if (pcFree >= 0 && pcNeed > pcFree) throw PcRoomStop(Places.Drive(Places.Root), pcNeed, pcFree);
+                if (pcFree >= 0 && contentNeed > pcFree) throw PcRoomStop(nectarDrive, contentNeed, pcFree);
+                long cacheFree = Places.FreeBytes(Places.Store);
+                if (cacheNeed > 0 && cacheFree >= 0 && cacheNeed > cacheFree) throw PcRoomStop(cacheDrive, cacheNeed, cacheFree);
                 // The save first (nothing to download).
                 if (SaveBox.Checked)
                 {
@@ -552,7 +650,7 @@ namespace NectarSetup
                             // PC's format. The PC's own file is left as it is.
                             File.Copy(from, to + ".HPBF1", true);
                             RunResult fix = await Tool.Run(Places.Converter, new[] { "fix-save", from, to }, Path.Combine(Places.Logs, "fix-save.log"));
-                            if (fix.Code != 0) throw new Exception("Your PC save is in HuniePop3DS's format and couldn't be converted (see logs\\fix-save.log).");
+                            if (fix.Code != 0) throw new Exception("Your PC save is in HuniePop3DS's format and couldn't be converted (Logs > Open log folder: fix-save.log).");
                             Say("Your PC save was in HuniePop3DS's format: converted to the PC's.");
                         }
                         else
@@ -560,8 +658,8 @@ namespace NectarSetup
                             File.Copy(from, to, true);
                         }
                     }
-                    // A copy under the old name there is deleted (the new one is read first anyway).
-                    string old = Path.Combine(Places.Saves, "HuniePopSaveData.game");
+                    // A copy under the other name there is deleted (the build's own is read first anyway).
+                    string old = Path.Combine(Places.Saves, january ? "HuniePopSaveData1.game" : "HuniePopSaveData.game");
                     if (File.Exists(old)) File.Delete(old);
                     Say("Your PC save: copied.");
                 }
@@ -620,12 +718,14 @@ namespace NectarSetup
                 };
                 double at = 0.20;
                 tick.Start();
+                DateTime convertStarted = DateTime.UtcNow;
+                Say("  (the converter's cache: " + Places.Cache + ")");
                 foreach (var s in steps)
                 {
                     Say("  " + s.What + "...");
                     DateTime started = DateTime.Now;
                     var args = new List<string> { s.Cmd, data, Places.Content };
-                    if (s.Cmd != "convert-sounds") { args.AddRange(new[] { "--cache", "cache" }); args.AddRange(modArgs); }
+                    if (s.Cmd != "convert-sounds") { args.AddRange(new[] { "--cache", Places.Cache }); args.AddRange(modArgs); }
                     if (s.Cmd == "convert-gallery" || s.Cmd == "convert-location") args.AddRange(artArgs);
                     string log = Path.Combine(Places.Logs, s.Cmd + ".log");
                     step = new Step { What = "Converting " + s.What, From = at, Span = s.Share, Expect = s.Expect };
@@ -642,6 +742,10 @@ namespace NectarSetup
                     Say(string.Format("    done ({0:N0} s)", (DateTime.Now - started).TotalSeconds));
                 }
                 Bar.Value = 1;
+                // The cache's pages this convert didn't use (an older
+                // Nectar's, or a mod since left out) deleted.
+                long freed = await Task.Run(() => Places.PruneCache(convertStarted));
+                if (freed > 0) Say("  The converter's cache: " + Places.Size(freed) + " of unused pages deleted.");
                 string modTxt = Path.Combine(Places.Content, "mod.txt");
                 string mod = File.Exists(modTxt) ? File.ReadAllLines(modTxt).FirstOrDefault(l => !l.StartsWith("#")) ?? "" : "";
                 if (mod.StartsWith("mod ")) Say("Texture mod: included (switch it in the hidden settings).");
@@ -678,6 +782,15 @@ namespace NectarSetup
         // The last line: what to do now (where: null for Advanced's files alone).
         void Done(Segment where)
         {
+            // Advanced > Delete the cache when done: everything finished well,
+            // so the cache, downloads and mod go.
+            if (DeleteCacheItem.Checked)
+            {
+                long freed = Places.DeleteKept();
+                Say("Deleted the cache, downloads and mod (" + Places.Size(freed) + "), as Advanced > Delete the cache when done asks.");
+                modReady = File.Exists(Places.ModFile);
+                ShowMod();
+            }
             Bar.Value = 1;
             Status.ForeColor = Theme.Good;
             lastHint = null;
@@ -692,6 +805,7 @@ namespace NectarSetup
             else if (where == ToAzahar) Status.Text = "✔  Done. Start Nectar in Azahar.";
             else if (where == ToSd) Status.Text = "✔  Done. Eject the SD card, put it in your 3DS and start Nectar from the Homebrew Launcher.";
             else Status.Text = "✔  Done. Close ftpd and start Nectar from the Homebrew Launcher.";
+            if (where != null) Say(Status.Text);
         }
 
         // ---- Where it goes ---------------------------------------------------------------------------
@@ -1112,14 +1226,14 @@ namespace NectarSetup
                     var t = FtpTarget().Value;
                     Places.Remember(Places.FtpAddressFile, ftpAddress);
                     Say(string.Format("Sending to the 3DS at {0}:{1} (ftpd)...", t.Host, t.Port));
-                    string stateDir = Path.Combine(Places.Here, "ftp-state");
+                    string stateDir = Places.FtpState;
                     Directory.CreateDirectory(stateDir);
                     // (The new Nectar.cia goes to sd:/cias too, the old copies out: Cias.cs.)
                     ftp = new FtpSender { Clean = cleanInstall, RemovedLog = Path.Combine(Places.Logs, "removed-wifi.txt"), CiaCheck = true };
                     bool sendCia = File.Exists(cia);
                     ftp.Start(t.Host, t.Port, Places.Nectar, "3ds/nectar", sendCia ? cia : null, sendCia ? "cias/Nectar.cia" : null,
                         Path.Combine(stateDir, string.Format("{0}_{1}.txt", Regex.Replace(t.Host, @"[^\w.\-]", "_"), t.Port)),
-                        Path.Combine(Places.Here, "backups"));
+                        Places.Backups);
                     Make.Text = "Stop";
                     Make.Enabled = true;
                     DateTime started = DateTime.Now;

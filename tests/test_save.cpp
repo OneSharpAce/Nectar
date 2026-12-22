@@ -498,4 +498,33 @@ TEST(save_game_repairs_a_slot_from_before_alpha_mode) {
     CHECK(again.slot_bool(0, "endingSceneShown"));
     CHECK(again.slot_int_list(0, "pantiesTurnedIn") == std::vector<int>{3});
     CHECK(again.slot_int_list(1, "pantiesTurnedIn").empty());
+
+    // The January 23 build's format: that save loads without them (as
+    // that PC would keep it), and a new save is made without them.
+    SaveGame::set_january_format(true);
+    SaveGame jan;
+    CHECK(jan.load(out.data(), out.size(), &error));
+    CHECK(!jan.slot_bool(0, "endingSceneShown"));
+    CHECK_EQ(jan.slot_int(0, "alphaModeWins", -5), -5);
+    std::vector<std::uint8_t> jan_bytes;
+    jan.write(&jan_bytes);
+    SaveGame fresh;
+    fresh.create();
+    std::vector<std::uint8_t> fresh_bytes;
+    fresh.write(&fresh_bytes);
+    SaveGame::set_january_format(false);
+    for (const std::vector<std::uint8_t>* bytes : {&jan_bytes, &fresh_bytes}) {
+        SaveGame plain; // (read as it is: 1.2.0's reading would add them back)
+        SaveGame::set_january_format(true);
+        CHECK(plain.load(bytes->data(), bytes->size(), &error));
+        SaveGame::set_january_format(false);
+        const nrbf::ClassDef* file = nullptr;
+        for (const nrbf::ClassDef& c : plain.document().classes) {
+            if (c.name == "SaveFile") file = &c;
+        }
+        CHECK(file != nullptr);
+        for (const char* name : gone) CHECK(file->member_index(name) < 0);
+        CHECK_EQ(plain.slot_count(), 4);
+    }
+    CHECK_EQ(fresh.slot_int(0, "money", -1), 0);
 }

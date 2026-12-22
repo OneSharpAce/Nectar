@@ -119,6 +119,9 @@ bool convert_scene(const AssetSet& set, const SceneConvertOptions& options, std:
 // censored-version flag.
 bool write_manifest(const AssetSet& set, const std::string& out_dir, std::string* report, std::string* error);
 
+// The game's tk2d fonts by the names layouts give them (their textures'), sorted.
+std::vector<std::string> font_names(const AssetSet& set);
+
 // Hash of the game files the content comes from (stored in every file).
 std::uint32_t source_hash(const AssetSet& set);
 

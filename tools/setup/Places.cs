@@ -20,11 +20,32 @@ namespace NectarSetup
         public static string Content => Path.Combine(Nectar, "content");
         public static string Saves => Path.Combine(Nectar, "saves");
         public static string Cia => Path.Combine(Root, "Nectar.cia");
-        public static string Downloads => Path.Combine(Here, "downloads");
-        public static string ModsDir => Path.Combine(Here, "mods");
+        // Everything Setup writes for itself, outside the Nectar folder (which
+        // holds only what the zip brought and the converted game), so deleting
+        // that folder loses none of it: the converter's cache, the downloads,
+        // the checked mod, the remembered paths and address, the save backups,
+        // the logs and the Wi-Fi send record. The user's own local app data
+        // (%LOCALAPPDATA%\Nectar), which Windows always lets them write and
+        // OneDrive doesn't sync; setup\ if it can't be written. (--store <dir>: testing.)
+        public static string StoreOverride;
+        static string store;
+        public static string Store
+        {
+            get
+            {
+                if (store != null) return store;
+                string s = StoreOverride ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Nectar");
+                return store = CanWrite(s) ? s : Here;
+            }
+        }
+        public static string Downloads => Path.Combine(Store, "downloads");
+        public static string ModsDir => Path.Combine(Store, "mods");
         public static string ModFile => Path.Combine(ModsDir, "resources.assets");
         public static string Converter => Path.Combine(Here, "nectar-convert.exe");
-        public static string Logs => Path.Combine(Here, "logs");
+        public static string Logs => Path.Combine(Store, "logs");
+        public static string SetupLog => Path.Combine(Logs, "setup.log"); // the window's details, the last run (Logs > View latest log)
+        public static string FtpState => Path.Combine(Store, "ftp-state");
+        public static string Backups => Path.Combine(Store, "backups");
 
         // What an install leaves in the place's 3ds\nectar though it isn't one
         // of the new files (everything else there goes):
@@ -43,19 +64,130 @@ namespace NectarSetup
             return slash < 0 && KeepFiles.Contains(rel, StringComparer.OrdinalIgnoreCase);
         }
         public static string LinksFile => Path.Combine(Here, "links.txt");
-        public static string GamePathFile => Path.Combine(Here, "game-path.txt");
-        public static string AzaharPathFile => Path.Combine(Here, "azahar-path.txt");
-        public static string SdCiaFile => Path.Combine(Here, "sd-cia-folder.txt");
-        public static string FtpAddressFile => Path.Combine(Here, "console-address.txt");
+        public static string GamePathFile => Path.Combine(Store, "game-path.txt");
+        public static string AzaharPathFile => Path.Combine(Store, "azahar-path.txt");
+        public static string SdCiaFile => Path.Combine(Store, "sd-cia-folder.txt");
+        public static string FtpAddressFile => Path.Combine(Store, "console-address.txt");
+        public static string DeleteCacheFile => Path.Combine(Store, "delete-cache-when-done.txt"); // Advanced's option (on while it's there)
         public static string AtlasTable => Path.Combine(Here, "converter", "data", "girl_atlases.txt");
 
-        public static string Cache => Path.Combine(Here, "cache"); // the converter's (--cache cache, run in setup\)
+        public static string Cache => Path.Combine(Store, "cache"); // the converter's encoded pages (--cache)
 
         // Room (checked before, not found out halfway).
         // The converted 3ds\nectar: about 785 MB with the mod, a little less
         // without; the converter's cache about 300-400 MB.
         public const long NectarEstimate = 800L << 20;
         public const long CacheEstimate = 400L << 20;
+
+        // What older Setups wrote in setup\: its folders and remembered files.
+        public static readonly string[] OldFolders = { "cache", "downloads", "mods", "logs", "ftp-state", "backups" };
+        public static readonly string[] OldFiles = { "game-path.txt", "azahar-path.txt", "sd-cia-folder.txt", "console-address.txt" };
+
+        public static bool StoreIsHere =>
+            string.Equals(Path.GetFullPath(Store).TrimEnd('\\'), Path.GetFullPath(Here).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+
+        public static bool HasOldFiles =>
+            !StoreIsHere && (OldFolders.Any(n => Directory.Exists(Path.Combine(Here, n))) || OldFiles.Any(n => File.Exists(Path.Combine(Here, n))));
+
+        // An older Setup's files in setup\ moved to Store, so nobody converts or
+        // downloads again or loses a save backup. A file already there is kept
+        // and the old one deleted. Returns how many moved.
+        public static int MoveOldFiles()
+        {
+            if (StoreIsHere) return 0;
+            int moved = 0;
+            foreach (string name in OldFiles)
+            {
+                string from = Path.Combine(Here, name), to = Path.Combine(Store, name);
+                try
+                {
+                    if (!File.Exists(from)) continue;
+                    if (File.Exists(to)) File.Delete(from);
+                    else
+                    {
+                        File.Move(from, to);
+                        moved++;
+                    }
+                }
+                catch (Exception) { }
+            }
+            foreach (string name in OldFolders)
+            {
+                string from = Path.Combine(Here, name), to = Path.Combine(Store, name);
+                if (!Directory.Exists(from)) continue;
+                try
+                {
+                    // The same drive with nothing there yet: one rename.
+                    if (!Directory.Exists(to) && string.Equals(Drive(from), Drive(to), StringComparison.OrdinalIgnoreCase))
+                    {
+                        Directory.CreateDirectory(Store);
+                        Directory.Move(from, to);
+                        moved++;
+                        continue;
+                    }
+                }
+                catch (Exception) { }
+                foreach (string f in Directory.EnumerateFiles(from, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true }).ToList())
+                {
+                    try
+                    {
+                        string dest = Path.Combine(to, Path.GetRelativePath(from, f));
+                        if (File.Exists(dest)) File.Delete(f);
+                        else
+                        {
+                            Directory.CreateDirectory(Path.GetDirectoryName(dest));
+                            File.Move(f, dest); // (another drive: copied, then deleted)
+                            moved++;
+                        }
+                    }
+                    catch (Exception) { }
+                }
+                try { if (!Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories).Any()) Directory.Delete(from, true); } catch (Exception) { }
+            }
+            return moved;
+        }
+
+        // The cache's pages a whole convert didn't use (not read or written
+        // since it started: the converter marks the ones it reuses) deleted, so
+        // the cache holds one version's pages. Returns the bytes freed.
+        public static long PruneCache(DateTime startedUtc)
+        {
+            long freed = 0;
+            if (!Directory.Exists(Cache)) return 0;
+            DateTime before = startedUtc.AddSeconds(-5); // (the file system's time steps)
+            foreach (FileInfo f in new DirectoryInfo(Cache).EnumerateFiles())
+            {
+                try
+                {
+                    if (f.LastWriteTimeUtc >= before) continue;
+                    long n = f.Length;
+                    f.Delete();
+                    freed += n;
+                }
+                catch (Exception) { }
+            }
+            return freed;
+        }
+
+        // Advanced's "Delete the cache when done": the cache, the downloads and
+        // the mod deleted (the remembered paths and address, the option, the
+        // save backups, the logs and the send record stay: a few KB). Returns
+        // the bytes freed.
+        public static long DeleteKept()
+        {
+            long freed = 0;
+            foreach (string dir in new[] { Cache, Downloads, ModsDir })
+            {
+                long n = Bytes(dir);
+                try
+                {
+                    if (Directory.Exists(dir)) Directory.Delete(dir, true);
+                    freed += n;
+                }
+                catch (Exception) { freed += n - Bytes(dir); }
+            }
+            return freed;
+        }
 
         // A folder's files, all the way down (0 when it isn't there).
         public static long Bytes(string dir)

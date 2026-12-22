@@ -208,6 +208,10 @@ struct LayoutText {
     // name it) rather than the root.
     const char* parent = nullptr;
     std::size_t parent_len = 0;
+    // missing: added only where the game has no node at that path (a piece one
+    // build of the game has and another lacks, e.g. the title's notes, which
+    // the January 23 build doesn't have); else the game's own is used.
+    bool missing = false;
 };
 
 // A screen's backdrop, drawn before everything else: a solid color or a

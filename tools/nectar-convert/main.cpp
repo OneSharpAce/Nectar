@@ -9,6 +9,7 @@
 //   nectar-convert unity-object    <data_dir> <ref>            JSON to stdout
 //   nectar-convert unity-tree      <data_dir> <ref>            JSON to stdout
 //   nectar-convert unity-texture   <data_dir> <ref> <out.png>
+//   nectar-convert unity-fonts     <data_dir>
 //   nectar-convert unity-audio     <data_dir> [out_dir [substring]]
 //   nectar-convert export-fonts    <data_dir> <out_dir>
 //   nectar-convert mod-scan        <data_dir>
@@ -966,7 +967,7 @@ int cmd_convert(const AssetSet& set, const std::string& command, int argc, char*
     } else if (command == "convert-location") {
         if (argc < 4) return usage();
         // The game's main scene (mainData's Stage), placed by layouts/location.txt.
-        opt.resource_path = "mainData:275";
+        opt.resource_path = "mainData:Stage";
         opt.scene_name = "location";
         opt.out_dir = argv[3];
         layout_path = "layouts/location.txt";
@@ -1295,8 +1296,15 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "%s\n", error.c_str());
         return 1;
     }
+    // The game build (its scripts' fields differ): found from its own data.
+    set_game_build(detect_game_build(set));
+    std::fprintf(stderr, "game build: %s\n", game_build_name(game_build()));
 
     if (command == "unity-info") return cmd_info(set);
+    if (command == "unity-fonts") { // the fonts layouts can name
+        for (const std::string& n : font_names(set)) std::printf("%s\n", n.c_str());
+        return 0;
+    }
     if (command == "export-fonts" && argc >= 4) return cmd_export_fonts(set, argv[3]);
     const bool converting = command == "convert-title" || command == "convert-gallery" ||
                             command == "convert-location" || command == "convert-scene";
@@ -1339,9 +1347,11 @@ int main(int argc, char** argv) {
         }
         if (command == "mod-scan") {
             for (const AtlasTable::Atlas& a : table.atlases) {
-                std::printf("%-8s installed crc32=%08x", a.girl.c_str(), atlas_crc(*installed, a.file, a.path_id));
+                const std::uint32_t c = atlas_crc(*installed, a.file, a.path_id);
+                std::printf("%-8s installed crc32=%08x", a.girl.c_str(), c);
                 if (original) std::printf("  original crc32=%08x", atlas_crc(*original, a.file, a.path_id));
-                std::printf("  game's own crc32=%08x\n", a.original);
+                // (the game's own: the installed one's build's, when it's any build's own)
+                std::printf("  game's own crc32=%08x\n", a.own(c) ? c : a.original);
             }
             return 0;
         }

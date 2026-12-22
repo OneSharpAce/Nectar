@@ -742,8 +742,10 @@ private:
         // still talks).
         bool with_top = false;
         int reveal_girl = -1;        // a secret girl due in place of the travel (the PC's reveal)
+        bool black_drawn = false;    // the leaving's full black shown a frame (then the departure: its save stalls the screens)
     } travel_;
     void fade_bottom(float dt);
+    void apply_bottom(float r); // the bottom screen at r (0 black .. 1 shown): its grey, row, tab and picture
     bool travel_load_pending_ = false;
     int game_minutes_ = 0;        // the save's minutes elapsed, this session's
     float background_base_y_ = 0; // the background's place before its location's offset

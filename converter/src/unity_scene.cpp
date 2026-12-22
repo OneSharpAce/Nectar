@@ -56,6 +56,32 @@ ScriptRead read_mono_behaviour(const AssetSet& set, const UnityRef& ref) {
     return read_mono_behaviour(set, ref, bytes);
 }
 
+GameBuild detect_game_build(const AssetSet& set) {
+    // The build whose fields read the game's build-settings object (in
+    // mainData) exactly, to its last byte: each build's has its own fields (the
+    // January 23 build's lacks steamBuild and buildVersion), so this
+    // tells them apart by the game's own data wherever it came from.
+    const GameBuild was = game_build();
+    const int main = set.find_file("mainData");
+    if (main >= 0) {
+        for (int b = 0; b < kGameBuildCount; ++b) {
+            set_game_build(static_cast<GameBuild>(b));
+            for (const UnityObject& o : set.file(main).objects()) {
+                if (o.class_id != unity_class::kMonoBehaviour) continue;
+                ScriptRead s = read_mono_behaviour(set, {main, &o});
+                if (s.script != "GameManagerHook") continue;
+                if (s.exact && s.error.empty()) {
+                    set_game_build(was);
+                    return static_cast<GameBuild>(b);
+                }
+                break;
+            }
+        }
+    }
+    set_game_build(was);
+    return GameBuild::Current;
+}
+
 const PrefabComponent* PrefabNode::script(const char* name) const {
     for (const PrefabComponent& c : components) {
         if (c.script == name) return &c;

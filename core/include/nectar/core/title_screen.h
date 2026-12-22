@@ -199,6 +199,9 @@ private:
     bool gallery_request_ = false;
     int leaving_slot_ = -1, leaving_gender_ = 0;
     int game_request_ = -1;
+    // Screens drawn at full black since the request (both: 2): the game's
+    // load holds the screens on the last frame drawn, so it waits for them.
+    int black_draws_ = 0;
     bool erase_mode_ = false;
     bool reopen_settings_ = false; // the next load(true) opens on Settings
     float buttons_center_shift_ = 0; // px: the PC's no-game button row position (x 600 for 513)

@@ -69,15 +69,28 @@ Captured in the Azahar emulator in the 400px mode.
 **You need:**
 - a 3DS or 2DS with custom firmware (Luma3DS) and the Homebrew Launcher
   (a New 3DS or New 2DS XL runs it best), or the Azahar emulator;
-- HuniePop for Windows (Steam or GOG), installed on your PC.
+- HuniePop from Steam or GOG, and a computer with Windows, Linux (64-bit,
+  2022 on) or macOS 12 or newer. Any copy works: Windows, Linux or Mac,
+  installed, or on Linux and Mac just GOG's installer for it.
 
 <p align="center"><img src="docs/media/setup-ready.png" width="360" alt="Nectar Setup's window"></p>
 
 **Steps:**
-1. Download `Nectar.zip` from the [Releases](../../releases) page and unzip
-   it into a folder (not inside OneDrive: Setup makes about 1.5 GB of files).
-2. Run **Nectar Setup.exe** and go down its window:
-   1. **Your game:** found by itself, or pick `HuniePop.exe`.
+1. Download Nectar from the [Releases](../../releases) page for your
+   computer and unpack it:
+   - **Windows:** `Nectar-Windows.zip`, unzipped into a folder (not inside
+     OneDrive: Setup makes about 1.5 GB of files). Run **Nectar Setup.exe**.
+   - **Linux:** `Nectar-Linux.tar.gz`, extracted into a folder. Run
+     **Nectar Setup** in it.
+   - **Mac:** `Nectar-Mac.zip`, double-clicked. Open **Nectar Setup**. The
+     first time, macOS blocks it (it isn't signed with a paid Apple
+     certificate): open System Settings > Privacy & Security and press
+     **Open Anyway**. Its files go in `~/Nectar`.
+2. Go down Setup's window:
+   1. **Your game:** found by itself, or pick it (`HuniePop.exe`,
+      `HuniePop.x86_64` or `HuniePop.app`). On Linux and Mac you can also
+      pick GOG's installer (`.sh`, `.dmg` or the Windows `.exe`): Setup
+      unpacks the game's files from it.
    2. **Where you play:** Azahar, your 3DS's SD card in your PC, or your
       3DS over Wi-Fi (run ftpd on the 3DS and type the address it shows).
    3. **Extras:** copy your PC save, download the 10th-anniversary art,
@@ -148,6 +161,12 @@ converter makes the game's files later, from a player's own copy.
 - For the release package: `bannertool` and `makerom` (set
   `NECTAR_BANNERTOOL` and `NECTAR_MAKEROM`, or put them on PATH), Python 3
   with Pillow (`pip install pillow`) and the .NET 10 SDK (for Nectar Setup).
+- For the Linux and Mac downloads: a run of the **Linux and Mac programs**
+  workflow on GitHub (Actions; `.github/workflows/desktop.yml`). It builds
+  the converter, innoextract and Nectar Setup (`tools/setup-x`, Avalonia on
+  .NET 8) for both; put its two downloads in a folder and pass it to
+  `make-release.ps1 -Desktop`. The converter and its tests also build on
+  Linux and macOS with CMake alone (`cmake -S . -B build -G Ninja`).
 
 **Build:**
 ```powershell
@@ -155,7 +174,8 @@ converter makes the game's files later, from a player's own copy.
 ./tools/build.ps1 3ds -Ship      # the players' build: build/3ds-ship/app/nectar.3dsx
 ./tools/build.ps1 3ds -Release   # testers' build, with the debug keys
 ./tools/build.ps1 3ds            # debug build
-./tools/make-release.ps1         # everything, then x_release/Nectar.zip with the CIA
+./tools/make-release.ps1         # everything, then x_release/Nectar-Windows.zip with the CIA
+./tools/make-release.ps1 -Desktop x_release/desktop   # also Nectar-Linux.tar.gz and Nectar-Mac.zip
 ```
 
 **Convert and run without Setup:**

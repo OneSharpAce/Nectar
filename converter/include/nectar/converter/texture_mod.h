@@ -20,6 +20,8 @@ struct AtlasTable {
         std::string file;           // "resources.assets"
         std::int32_t path_id = 0;
         std::uint32_t original = 0; // CRC-32 of the game's stored pixels
+        std::vector<std::uint32_t> also; // the same atlas in other builds of the game (January 23's Audrey)
+        bool own(std::uint32_t crc) const;  // one of the game's own (any build)
     };
     struct Mod {
         std::string id;     // sheet suffix: <scene>.<collection>+<id>.sht

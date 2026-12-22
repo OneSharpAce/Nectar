@@ -189,6 +189,7 @@ bool parse_layout(const char* text, std::size_t size, LayoutSink* sink, LayoutEr
                 const char* eq = static_cast<const char*>(std::memchr(k.p, '=', k.n));
                 if (!eq) {
                     if (k.is("hide")) { added.node.hide = true; continue; }
+                    if (k.is("missing")) { added.missing = true; continue; }
                     return fail(error, line, "text: unknown flag");
                 }
                 Token key{k.p, static_cast<std::size_t>(eq - k.p)};

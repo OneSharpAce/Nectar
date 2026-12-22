@@ -1,8 +1,13 @@
+{# The players' README. make-release.ps1 writes one for each download
+   (tools/release/pack.py): lines after {windows}, {linux} or {mac} only in
+   that one's, after {linux mac} in both of those, after {all} in every one.
+   These lines (to the closing #}) are left out. #}
+{all}
 NECTAR - HuniePop on the 3DS
 ============================
 
 A fan port of HuniePop for the 3DS and 2DS family. Nothing from the game comes
-with Nectar: the setup makes the 3DS files from your own copy, on your PC.
+with Nectar: the setup makes the 3DS files from your own copy, on your computer.
 Not affiliated with HuniePot.
 
 
@@ -12,12 +17,24 @@ WHAT YOU NEED
     A New 3DS / New 2DS XL runs it best.
     (No need to run DSP1 first: Nectar makes sd:/3ds/dspfirm.cdc, the sound
     firmware, from your console the first time if it isn't there.)
+{windows}
   - HuniePop for Windows (Steam or GOG), installed on your PC.
+{linux}
+  - HuniePop from Steam or GOG: installed (Linux, or Windows through
+    Proton), or just GOG's installer for it (Linux's .sh or Windows' .exe).
+  - 64-bit Linux from 2022 on (Ubuntu 22.04, Debian 12, Fedora 36, SteamOS 3
+    or newer).
+{mac}
+  - HuniePop from Steam or GOG: installed, or just GOG's installer for it
+    (the Mac's .dmg or Windows' .exe).
+  - macOS 12 Monterey or newer, on an Apple Silicon or Intel Mac.
+{all}
 
 
 SETTING UP
 ----------
-1. Unzip Nectar.zip into a folder (don't run it from inside the zip).
+{windows}
+1. Unzip Nectar-Windows.zip into a folder (don't run it from inside the zip).
    Not in OneDrive (often the Desktop and Documents): the setup makes about
    1.5 GB of files there. If it's in OneDrive, or somewhere Windows won't
    let it save, the setup says so and can move itself to your user folder.
@@ -26,13 +43,51 @@ SETTING UP
 
    1  Your game      Found by itself (a green check). If not, press
                      "Find HuniePop.exe" and pick it in your game's folder.
+{linux}
+1. Extract Nectar-Linux.tar.gz into a folder (your file manager's Extract
+   Here, or tar -xzf Nectar-Linux.tar.gz). The setup makes about 1.5 GB of
+   files there.
+
+2. Run "Nectar Setup" in the Nectar folder (double-click it; if your file
+   manager opens it as text, right-click > Run as a Program, or in a
+   terminal: ./"Nectar Setup"). Go down the window:
+
+   1  Your game      Found by itself (a green check). If not, press
+                     "Find HuniePop..." and pick HuniePop.x86_64 in your
+                     game's folder (HuniePop.exe for a Proton or Wine
+                     copy), or GOG's installer: the setup unpacks the
+                     game's files from it (no need to install it).
+{mac}
+1. Double-click Nectar-Mac.zip: it unzips to a Nectar folder with
+   "Nectar Setup" in it. You can move Nectar Setup to Applications.
+
+2. Open "Nectar Setup". The first time, macOS says it can't check it
+   (Nectar isn't signed with a paid Apple certificate): press Done, open
+   System Settings > Privacy & Security, scroll down to "Nectar Setup was
+   blocked" and press Open Anyway, then Open. Only the first time.
+   Go down the window:
+
+   1  Your game      Found by itself (a green check). If not, press
+                     "Find HuniePop..." and pick HuniePop.app, or GOG's
+                     installer: the setup unpacks the game's files from it
+                     (no need to install it).
+{all}
 
    2  Where do you play?   Pick one:
+{windows}
         Azahar (emulator)  Found by itself. If you see a red X, start
                            Azahar once, close it, and come back (or press
                            "Find azahar.exe").
         3DS (SD card)      Put your 3DS's SD card in your PC. It's found by
                            itself; if you see a red X, the note says why.
+{linux mac}
+        Azahar (emulator)  Found by itself. If you see a red X, start
+                           Azahar once, close it, and come back (or press
+                           "Find Azahar...").
+        3DS (SD card)      Put your 3DS's SD card in your computer. It's
+                           found by itself; if you see a red X, the note
+                           says why.
+{all}
         3DS (Wi-Fi, ftpd)  Open ftpd on your 3DS and type the address it
                            shows at the top (like 192.168.1.20:5000).
 
@@ -53,23 +108,62 @@ SETTING UP
    puts them where you play. The first time takes several minutes. When
    the line at the bottom turns green, it's done and tells you what's next:
      Azahar   start Nectar in Azahar (in its game list, or File > Load
-              File... > sdmc\3ds\nectar\nectar.3dsx).
+              File... > sdmc/3ds/nectar/nectar.3dsx).
+{windows}
      SD card  eject the card (Eject in File Explorer), put it in your 3DS
               and start Nectar from the Homebrew Launcher.
+{linux}
+     SD card  eject the card (Eject in your file manager), put it in your
+              3DS and start Nectar from the Homebrew Launcher.
+{mac}
+     SD card  eject the card (Eject in Finder), put it in your 3DS and
+              start Nectar from the Homebrew Launcher.
+{all}
      Wi-Fi    close ftpd and start Nectar from the Homebrew Launcher.
               Only what changed is sent. If the Wi-Fi drops, press
               "Convert and Install" again: it goes on where it stopped.
 
 Run the setup again any time to add the art or the mod. Each install also
-removes old files Nectar no longer has from the 3ds\nectar folder there; it
+removes old files Nectar no longer has from the 3ds/nectar folder there; it
 keeps your saves, Settings, the game's logs, and the Kickstarter and
 uncensored patch files. Advanced > "Clean install (send everything again)"
 sends every file again, for when something seems wrong with the files.
 
+{windows}
+The setup keeps its own files in %LOCALAPPDATA%\Nectar, outside the Nectar
+folder: the converter's cache, the art and the mod, the places it found,
+{linux}
+The setup keeps its own files in ~/.local/share/Nectar, outside the Nectar
+folder: the converter's cache, the art and the mod, the game's files
+unpacked from an installer, the places it found,
+{mac}
+The setup keeps its own files in ~/Library/Application Support/Nectar: the
+converter's cache, the art and the mod, the game's files unpacked from an
+installer, the places it found,
+{all}
+the save backups it makes, and its logs. So a new Nectar download converts
+quickly and nothing is downloaded twice. Advanced > "Delete the cache when
+done" deletes the cache, art and mod (about 700 MB) after each install, for
+when you'd rather have the space (converting again then takes about 15
+minutes longer). Done with Nectar for good? Delete that folder too.
+
+{windows}
 Copying it yourself: Advanced > "Convert files for manual installation"
 makes the "3ds" folder beside the setup without installing it
 (Advanced > "Open the 3ds folder" shows it). Copy it to the root of your SD
 card, merging it with the 3ds folder already there.
+{linux}
+Copying it yourself: Advanced > "Convert files for manual installation"
+makes the "3ds" folder beside the setup without installing it
+(Advanced > "Open the 3ds folder" shows it). Copy it to the root of your SD
+card, merging it with the 3ds folder already there.
+{mac}
+Copying it yourself: Advanced > "Convert files for manual installation"
+makes the "3ds" folder in the Nectar folder in your home folder (~/Nectar)
+without installing it (Advanced > "Open the 3ds folder" shows it). Copy it
+to the root of your SD card, merging it with the 3ds folder already there.
+Nectar.cia is in ~/Nectar too.
+{all}
 
 A HOME Menu icon on a 3DS: install Nectar.cia with FBI or another CIA
 installer. Installing to the SD card or over Wi-Fi puts the new one in the
@@ -127,6 +221,8 @@ mod), nude, puzzle, food and drink, Munie and Hunie cheats, and Hidden Menus
 REPORTING PROBLEMS
 ------------------
 Send what you did and what happened, with sd:/3ds/nectar/nectar-log.txt.
-For setup problems, send the log it names (in setup\logs).
+For setup problems, send setup.log (Logs > View latest log in the setup
+shows it; Logs > Open log folder opens the folder it's in), and any other
+log it names from that folder.
 
 Credits are in the game (Credits on the save menu). HuniePop is by HunieDev.

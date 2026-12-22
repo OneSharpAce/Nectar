@@ -196,6 +196,7 @@ struct LayoutData : formats::LayoutSink {
         std::string name, font, text, parent;
         int anchor;
         float z;
+        bool missing = false; // only where the game has no such node
         formats::LayoutNode keys;
     };
     std::vector<AddedText> texts;
@@ -209,6 +210,7 @@ struct LayoutData : formats::LayoutSink {
         a.keys = t.node;
         a.keys.path = nullptr;
         if (t.parent) a.parent.assign(t.parent, t.parent_len);
+        a.missing = t.missing;
         texts.push_back(a);
     }
     void sprite(const formats::LayoutSprite& s) override {
@@ -967,7 +969,10 @@ std::uint32_t file_hash(const std::string& path, std::uint64_t* size_out) {
     std::fseek(f, 0, SEEK_END);
     long size = std::ftell(f);
     std::vector<std::uint8_t> buf(65536);
-    std::uint32_t h = fnv(&size, sizeof size);
+    // (The size hashed as 4 bytes on every system, as on Windows, where a
+    // long is 4 bytes: the same hash from Windows, Linux and Mac.)
+    const std::int32_t size32 = static_cast<std::int32_t>(size);
+    std::uint32_t h = fnv(&size32, sizeof size32);
     std::fseek(f, 0, SEEK_SET);
     std::size_t n = std::fread(buf.data(), 1, buf.size(), f);
     h = fnv(buf.data(), n, h);
@@ -1024,6 +1029,12 @@ void collect_strings(const ScriptValue& v, std::vector<const std::string*>* out)
 
 } // namespace
 
+std::vector<std::string> font_names(const AssetSet& set) {
+    std::vector<std::string> out;
+    for (const auto& f : find_fonts(set)) out.push_back(f.first);
+    return out;
+}
+
 // ---- Manifest ------------------------------------------------------------------
 
 std::uint32_t source_hash(const AssetSet& set) {
@@ -1053,7 +1064,7 @@ bool write_manifest(const AssetSet& set, const std::string& out_dir, std::string
         std::uint32_t h = file_hash(set.file(i).path(), &size);
         files.push_back({w.add_string(set.file(i).name()), static_cast<std::uint32_t>(size), h, 0});
     }
-    // The build's censored-version flag (GameManagerHook, in the scene).
+    // The build's censored-version flag (its build-settings object, in the scene).
     int censored = -1;
     std::string build_version;
     std::string dialog_spacer = " "; // the hook's dialogSpacerChar (a *...* part of a line)
@@ -1074,19 +1085,20 @@ bool write_manifest(const AssetSet& set, const std::string& out_dir, std::string
         std::uint32_t converter_version;
         std::uint32_t file_count;
         std::uint8_t censored_version;
-        std::uint8_t reserved[7];
+        std::uint8_t game_build; // unity_script.h's GameBuild: 0 1.2.0 or later, 1 the January 23 build
+        std::uint8_t reserved[6];
     };
     Info info{formats::kConverterVersion, static_cast<std::uint32_t>(files.size()),
-              static_cast<std::uint8_t>(censored), {}};
+              static_cast<std::uint8_t>(censored), static_cast<std::uint8_t>(game_build()), {}};
     w.add_array(formats::fourcc("MANI"), std::vector<Info>{info});
     w.add_array(formats::fourcc("MFIL"), files);
     // "MVER": uint32 string offset of the game's build version.
     w.add_array(formats::fourcc("MVER"), std::vector<std::uint32_t>{w.add_string(build_version)});
     const std::string path = out_dir + "/manifest.bin";
     if (!w.write(path, formats::kKindManifest, 1, source_hash(set))) return fail(error, "can't write " + path);
-    appendf(report, "manifest: converter %u, %zu game files, censored version: %s, game version %s\n",
+    appendf(report, "manifest: converter %u, %zu game files, censored version: %s, game version %s, build %s\n",
             formats::kConverterVersion, files.size(), censored ? "yes" : "no",
-            build_version.empty() ? "(none)" : build_version.c_str());
+            build_version.empty() ? "(none)" : build_version.c_str(), game_build_name(game_build()));
 
     // names.txt: the girls' first names and the locations' full names by id
     // (from their definitions), for the save slots' cards.
@@ -2338,6 +2350,10 @@ void encode_page_cached(const std::string& dir, const Image& page, PageFormat fo
         std::fclose(f);
         if (ok) {
             ++*hits;
+            // Marked as used now: Nectar Setup deletes the pages a convert
+            // didn't use (older than its start), so the cache doesn't grow.
+            std::error_code ec;
+            fs::last_write_time(path, fs::file_time_type::clock::now(), ec);
             return;
         }
     }
@@ -2394,12 +2410,29 @@ bool convert_scene(const AssetSet& set, const SceneConvertOptions& opt, std::str
         }
         return found;
     };
-    // A Resources path, or "<file>:<pathID>" for a GameObject that isn't in
-    // Resources (the game's main scene: mainData:275 is its Stage).
+    // A Resources path, or "<file>:<pathID>" / "<file>:<GameObject name>" for
+    // one that isn't in Resources (the game's main scene: mainData:Stage, whose
+    // path id differs between the game's builds: 275 in 1.2.0, 274 January 23's).
     if (const std::size_t colon = opt.resource_path.rfind(':'); colon != std::string::npos) {
         const int file = set.find_file(opt.resource_path.substr(0, colon));
-        root = file >= 0 ? set.ref(file, static_cast<std::int32_t>(std::strtol(opt.resource_path.c_str() + colon + 1, nullptr, 10)))
-                         : UnityRef{};
+        const char* id = opt.resource_path.c_str() + colon + 1;
+        char* end = nullptr;
+        const long n = std::strtol(id, &end, 10);
+        if (file >= 0 && end != id && *end == 0) {
+            root = set.ref(file, static_cast<std::int32_t>(n));
+        } else if (file >= 0) {
+            for (const UnityObject& o : set.file(file).objects()) {
+                if (o.class_id != unity_class::kGameObject) continue;
+                std::vector<std::uint8_t> b;
+                if (!set.read({file, &o}, &b)) continue;
+                ByteReader r(b.data(), b.size());
+                GameObject go;
+                if (read_game_object(r, &go) && go.name == id) {
+                    root = UnityRef{file, &o};
+                    break;
+                }
+            }
+        }
     } else {
         root = find_resource(opt.resource_path);
     }
@@ -2663,7 +2696,30 @@ bool convert_scene(const AssetSet& set, const SceneConvertOptions& opt, std::str
         const std::map<std::string, UnityRef> fonts_by_name = find_fonts(set);
         for (const LayoutData::AddedText& a : layout.texts) {
             auto it = fonts_by_name.find(a.font);
-            if (it == fonts_by_name.end()) return fail(error, "layout text " + a.name + ": no font " + a.font);
+            // A font this build of the game doesn't have (the January 23
+            // build has no exo_demibold_16px): the same family's next size up,
+            // its glyphs scaled down to the size asked for.
+            float glyph_scale = 1;
+            if (it == fonts_by_name.end()) {
+                const std::size_t px = a.font.rfind("px");
+                const std::size_t us = a.font.rfind('_', px);
+                const int want = px != std::string::npos && us != std::string::npos ? std::atoi(a.font.c_str() + us + 1) : 0;
+                int best = 0;
+                for (auto f = fonts_by_name.begin(); want > 0 && f != fonts_by_name.end(); ++f) {
+                    const std::string& n = f->first;
+                    if (n.size() <= us || n.compare(0, us + 1, a.font, 0, us + 1) != 0 ||
+                        n.compare(n.size() - (a.font.size() - px), std::string::npos, a.font, px) != 0) continue;
+                    const int size = std::atoi(n.c_str() + us + 1);
+                    if (size > want && (best == 0 || size < best)) {
+                        best = size;
+                        it = f;
+                    }
+                }
+                if (it == fonts_by_name.end()) return fail(error, "layout text " + a.name + ": no font " + a.font);
+                glyph_scale = static_cast<float>(want) / static_cast<float>(best);
+                appendf(&rep, "layout text %s: no %s in this game: %s at %.3f\n", a.name.c_str(), a.font.c_str(),
+                        it->first.c_str(), glyph_scale);
+            }
             PrefabNode n;
             n.name = a.name;
             n.path = nodes[0].path + "/" + a.name;
@@ -2677,6 +2733,9 @@ bool convert_scene(const AssetSet& set, const SceneConvertOptions& opt, std::str
                 if (parent < 0) return fail(error, "layout text " + a.name + ": no parent node " + a.parent);
                 n.parent = parent;
                 n.path = a.parent + "/" + a.name;
+            }
+            if (a.missing && std::any_of(nodes.begin(), nodes.end(), [&](const PrefabNode& p) { return p.path == n.path; })) {
+                continue; // (the game's own: its node lines place it)
             }
             n.position[2] = a.z;
             PrefabComponent c;
@@ -2704,7 +2763,7 @@ bool convert_scene(const AssetSet& set, const SceneConvertOptions& opt, std::str
             data.fields.emplace_back("text", text);
             data.fields.emplace_back("color", floats_value({1, 1, 1, 1}));
             data.fields.emplace_back("color2", floats_value({1, 1, 1, 1}));
-            data.fields.emplace_back("scale", floats_value({1, 1, 1}));
+            data.fields.emplace_back("scale", floats_value({glyph_scale, glyph_scale, 1}));
             add_int("anchor", a.anchor);
             add_int("maxChars", 255);
             // tk2d's ^C colours and wrap= honoured (the credits'

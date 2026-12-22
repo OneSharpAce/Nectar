@@ -13,8 +13,9 @@ namespace nectar::core {
 namespace {
 
 constexpr const char* kSave = "saves/HuniePopSaveData1.game";
-constexpr const char* kSaveOld = "saves/HuniePopSaveData.game";
+constexpr const char* kSaveOld = "saves/HuniePopSaveData.game";       // (the January 23 build's own)
 constexpr const char* kBackup = "saves/HuniePopSaveData1.game.bak";
+constexpr const char* kBackupOld = "saves/HuniePopSaveData.game.bak";
 constexpr const char* kHpbfCopy = "saves/HuniePopSaveData1.game.HPBF1"; // a HuniePop3DS save's original
 constexpr const char* kOtherPort = "../HuniePop3DS/data/save/HuniePopSaveData1.game"; // HuniePop3DS's save (read only)
 constexpr const char* kBonus = "huniepop_kickstarter_bonus_6DAC2798E0.game";
@@ -31,6 +32,10 @@ bool read_all(const char* path, std::vector<std::uint8_t>* out) {
 
 } // namespace
 
+const char* SaveStore::save_path() const { return january_ ? kSaveOld : kSave; }
+const char* SaveStore::other_save_path() const { return january_ ? kSave : kSaveOld; }
+const char* SaveStore::backup_path() const { return january_ ? kBackupOld : kBackup; }
+
 void SaveStore::load() {
     namespace plat = nectar::platform;
     read_game_info();
@@ -39,10 +44,10 @@ void SaveStore::load() {
     std::uint32_t patch = 0;
     uncensor_patch_ = fs::file_size(kPatch, &patch);
 
-    const char* path = kSave;
-    if (!read_all(kSave, &loaded_bytes_)) {
-        path = kSaveOld;
-        if (!read_all(kSaveOld, &loaded_bytes_)) {
+    const char* path = save_path();
+    if (!read_all(path, &loaded_bytes_)) {
+        path = other_save_path();
+        if (!read_all(path, &loaded_bytes_)) {
             // The PC's first launch: it makes a new save (four empty slots),
             // written at the first save (New Game needs a save to start in).
             loaded_bytes_.clear();
@@ -72,7 +77,7 @@ void SaveStore::load() {
         }
         game_.write(&loaded_bytes_); // (the session's backup is then a PC save too)
         saved_bytes_ = loaded_bytes_;
-        const bool written = fs::write_file(kSave, loaded_bytes_.data(), static_cast<std::uint32_t>(loaded_bytes_.size()));
+        const bool written = fs::write_file(save_path(), loaded_bytes_.data(), static_cast<std::uint32_t>(loaded_bytes_.size()));
         int started = 0;
         for (int i = 0; i < game_.slot_count(); ++i) started += game_.slot(i).started ? 1 : 0;
         plat::log("save: %s was in HuniePop3DS's format: converted to the PC's%s (original kept as %s; %d of %d slots "
@@ -135,8 +140,8 @@ bool SaveStore::import_other_port() {
     }
     std::vector<std::uint8_t> bytes;
     other.write(&bytes);
-    if (!fs::write_file(kSave, bytes.data(), static_cast<std::uint32_t>(bytes.size()))) {
-        plat::log("save: can't write %s: not imported", kSave);
+    if (!fs::write_file(save_path(), bytes.data(), static_cast<std::uint32_t>(bytes.size()))) {
+        plat::log("save: can't write %s: not imported", save_path());
         return false;
     }
     game_ = std::move(other);
@@ -156,16 +161,16 @@ bool SaveStore::write() {
     if (!has_save()) return false;
     if (!backed_up_ && !loaded_bytes_.empty()) {
         // The session's starting save, before anything changes it.
-        if (!fs::write_file(kBackup, loaded_bytes_.data(), static_cast<std::uint32_t>(loaded_bytes_.size()))) {
-            plat::log("save: can't write the backup %s: not saving", kBackup);
+        if (!fs::write_file(backup_path(), loaded_bytes_.data(), static_cast<std::uint32_t>(loaded_bytes_.size()))) {
+            plat::log("save: can't write the backup %s: not saving", backup_path());
             return false;
         }
         backed_up_ = true;
     }
     std::vector<std::uint8_t> bytes;
     game_.write(&bytes);
-    if (!fs::write_file(kSave, bytes.data(), static_cast<std::uint32_t>(bytes.size()))) {
-        plat::log("save: can't write %s", kSave);
+    if (!fs::write_file(save_path(), bytes.data(), static_cast<std::uint32_t>(bytes.size()))) {
+        plat::log("save: can't write %s", save_path());
         return false;
     }
     plat::log("save: written (%u bytes)", static_cast<unsigned>(bytes.size()));
@@ -187,14 +192,14 @@ bool SaveStore::write_settings() {
     std::vector<std::uint8_t> bytes;
     last.write(&bytes);
     if (!backed_up_ && !loaded_bytes_.empty()) {
-        if (!fs::write_file(kBackup, loaded_bytes_.data(), static_cast<std::uint32_t>(loaded_bytes_.size()))) {
-            plat::log("save: can't write the backup %s: not saving", kBackup);
+        if (!fs::write_file(backup_path(), loaded_bytes_.data(), static_cast<std::uint32_t>(loaded_bytes_.size()))) {
+            plat::log("save: can't write the backup %s: not saving", backup_path());
             return false;
         }
         backed_up_ = true;
     }
-    if (!fs::write_file(kSave, bytes.data(), static_cast<std::uint32_t>(bytes.size()))) {
-        plat::log("save: can't write %s", kSave);
+    if (!fs::write_file(save_path(), bytes.data(), static_cast<std::uint32_t>(bytes.size()))) {
+        plat::log("save: can't write %s", save_path());
         return false;
     }
     plat::log("save: settings written (%u bytes)", static_cast<unsigned>(bytes.size()));
@@ -263,11 +268,13 @@ void SaveStore::read_game_info() {
     std::size_t n = 0;
     struct Info {
         std::uint32_t converter_version, file_count;
-        std::uint8_t censored_version, reserved[7];
+        std::uint8_t censored_version, game_build, reserved[6]; // game_build: 0 1.2.0 or later, 1 January 23
     };
     if (const auto* info = static_cast<const Info*>(view.section(formats::fourcc("MANI"), sizeof(Info), &n)); info && n) {
         censored_build_ = info->censored_version != 0;
+        january_ = info->game_build == 1;
     }
+    save::SaveGame::set_january_format(january_);
     if (const auto* str = static_cast<const std::uint32_t*>(view.section(formats::fourcc("MVER"), 4, &n)); str && n) {
         version_ = view.string(*str);
     }

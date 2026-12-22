@@ -880,9 +880,15 @@ void LocationScreen::update_puzzle(float dt, const input::State& in) {
                 platform::log("gifts: the ability's done; %d lasting effects", static_cast<int>(g->active_effects().size()));
             }
             break;
-        case K::HideBra: girl_.hide_bra(); break; // the PC hides the bra: the bonus round past half
-        case K::HidePanties:                      // past 3/4, a mod's art under them (Nectar's own)
-            if (girl_.hide_panties()) platform::log("date: the bonus round past 3/4: her panties go");
+        // The PC hides the bra: the bonus round past half; past 3/4 the
+        // panties, a mod's art under them (Nectar's own). The January 23
+        // build's underwear stays on through the bonus round (the bra's
+        // fade came with the Valentine's update).
+        case K::HideBra:
+            if (!store_->january()) girl_.hide_bra();
+            break;
+        case K::HidePanties:
+            if (!store_->january() && girl_.hide_panties()) platform::log("date: the bonus round past 3/4: her panties go");
             break;
         case K::TrailLanded:
             // A token's energy trail done (the bonus round): a sound of hers when
@@ -1379,6 +1385,9 @@ void LocationScreen::date_complete() {
                 }
                 if (panties > 0 && add_inventory_item(panties)) notify(1, got);
                 platform::log("date: the bonus round won the first time: %s's panties (item %d) and photo 4", girl_def_->name.c_str(), panties);
+            } else if (store_->january()) {
+                // (The January 23 build: her panties come the first time only.)
+                platform::log("date: the bonus round won again");
             } else {
                 bool turned = false;
                 for (int id : game.slot_int_list(slot_, "pantiesTurnedIn")) turned = turned || id == panties;
@@ -1727,7 +1736,8 @@ bool LocationScreen::give_item(int slot) {
             index = 4;
             taken = false;
             what = "not a thing she takes";
-        } else if (inventory_full()) {
+        } else if (inventory_full() && (girls_full() || !store_->january())) {
+            // (The January 23 build: only with the gift slots full too.)
             reaction = talk_.inventory_full;
             index = 0;
             taken = false;
@@ -1845,7 +1855,9 @@ int LocationScreen::secret_girl_due_now() {
         if (!game.girl_state(slot_, g.id, &st) || st.met_status != kMetStatusMet || !st.got_panties) continue;
         ++c.girls_with_panties;
         if (!g.secret || g.id == secrets_.fairy) ++c.main_girls_with_panties;
+        if (!g.secret) ++c.plain_girls_with_panties;
     }
+    c.january = store_->january();
     c.with_venus = girl_def_ && girl_def_->id == secrets_.goddess;
     if (c.with_venus) {
         save::SaveGame::GirlState st;
@@ -2717,11 +2729,12 @@ void LocationScreen::refresh_phone_lock() {
         }
     }
     // The HunieBee tab: hidden until Kyu hands the phone over (the PC's
-    // HunieBee button at alpha 0), fading in as she does (0.5 s).
+    // HunieBee button at alpha 0), fading in as she does (0.5 s); and with
+    // the bottom screen through a travel's fade to black (fade_bottom).
     if (phone_.tab < 0) return;
     scene_.set_hidden(phone_.tab, !(gifts_.shown && phone_unlocked_));
     if (NodeAnim* a = scene_.anim(phone_.tab)) {
-        a->group_alpha = strip_rise_ >= 0 ? 0.0f : tab_fade_ >= 0 ? tab_fade_ : 1.0f;
+        a->group_alpha = (strip_rise_ >= 0 ? 0.0f : tab_fade_ >= 0 ? tab_fade_ : 1.0f) * travel_.bottom;
     }
 }
 
@@ -2744,9 +2757,17 @@ void LocationScreen::show_look() {
 }
 
 void LocationScreen::close() {
+    // Before the scene goes: its animations (they write into its pieces)
+    // and a date's puzzle (it frees its grid's art from the scene).
+    tweens_.kill_all();
+    for (auto& girl : meter_tween_)
+        for (auto& meter : girl)
+            for (Tweens::Handle& h : meter) h = {};
+    if (puzzle_.active()) puzzle_.stop();
     particles_.detach();
     if (sounds_) {
         sounds_->stop_voice("the place closed");
+        sounds_->pause_voice(false); // (the pause ends with the place: the next session's voices aren't held)
         sounds_->stop_music();
     }
     looks_.release();
@@ -3846,10 +3867,13 @@ constexpr float kTossLift = 13.0f;
 constexpr float kTossBottom = kBubbleBottom - kTossLift;
 constexpr float kTossLabelDown = 8.7f;
 constexpr gfx::Color kTossColor = {0x4a, 0x4a, 0x4a, 0xcc};
-// Item types: what each equipment tab takes (as the PC's slots).
-bool tab_takes(int tab, int type) {
+// Item types: what each equipment tab takes (as the PC's slots). The
+// January 23 build's gift slots don't take panties (they came to be given
+// with the Valentine's update).
+bool tab_takes(int tab, int type, bool january) {
     if (tab == 1) return type == 4;                                                     // date gifts
-    return type == 0 || type == 1 || type == 2 || type == 3 || type == 6 || type == 8; // food .. misc
+    if (type == 6) return !january;                                                     // panties
+    return type == 0 || type == 1 || type == 2 || type == 3 || type == 8;               // food .. misc
 }
 } // namespace
 
@@ -4873,9 +4897,12 @@ void LocationScreen::travel_to(int girl_id) {
     if (phone_.state != Phone::State::Closed) close_phone();
     platform::log("travel: to %s at %s", g->name.c_str(), location_def(place)->name.c_str());
     // Travel: the menu goes and she says goodbye for the daytime; she
-    // leaves once it's read (her line read: the departure).
+    // leaves once it's read (her line read: the departure). The January 23
+    // build's goodbye is only from her menu (its default window): with
+    // another up (her talk's answers) she leaves without one.
+    const bool menu_up = menu_.t >= 0 && menu_.out_t < 0;
     menu_.out_t = 0;
-    const TalkLine* line = reaction_line(talk_.valediction, daytime_);
+    const TalkLine* line = store_->january() && !menu_up ? nullptr : reaction_line(talk_.valediction, daytime_);
     if (!line) {
         depart();
         return;
@@ -4907,6 +4934,7 @@ void LocationScreen::depart() {
     // over 4 s.
     travel_.state = Travel::State::Leaving;
     travel_.t = 0;
+    travel_.black_drawn = false;
     settled_ = false;
     Talk& t = talk_state_;
     t.active = false;
@@ -4953,8 +4981,11 @@ void LocationScreen::fade_bottom(float dt) {
         v.bottom = v.bottom < v.bottom_to ? (v.bottom + step < v.bottom_to ? v.bottom + step : v.bottom_to)
                                           : (v.bottom - step > v.bottom_to ? v.bottom - step : v.bottom_to);
     }
+    apply_bottom(v.bottom);
+}
+
+void LocationScreen::apply_bottom(float r) {
     Gifts& g = gifts_;
-    const float r = v.bottom;
     const gfx::Color c = {static_cast<std::uint8_t>(kBottomGrey.r * r + 0.5f), static_cast<std::uint8_t>(kBottomGrey.g * r + 0.5f),
                           static_cast<std::uint8_t>(kBottomGrey.b * r + 0.5f), 255};
     scene_.override_fill(gfx::Screen::Bottom, r < 1 ? &c : nullptr);
@@ -5014,7 +5045,20 @@ void LocationScreen::update_travel(float dt) {
         start_reveal();
         return;
     }
-    if (t >= kLeaveGirl + kLeaveBlack) on_departure();
+    if (t >= kLeaveGirl + kLeaveBlack) {
+        // Full black shown on both screens for a frame first (the bottom's
+        // fade read the last frame's time), then the departure: its save
+        // holds the screens on the last frame drawn, which is then black.
+        if (!v.black_drawn) {
+            v.black_drawn = true;
+            if (v.with_top) {
+                v.bottom = v.bottom_to = 0;
+                apply_bottom(0);
+            }
+            return;
+        }
+        on_departure();
+    }
 }
 
 void LocationScreen::roll_new_daytime() {
@@ -5296,7 +5340,11 @@ void LocationScreen::on_departure() {
     if (to_normal && tutorial_complete_) {
         save::SaveGame::GirlState her;
         const LocationDef* to = dest;
-        if (from_girl >= 0 && game.girl_state(slot_, from_girl, &her) && her.relationship_level >= 4 && !has_message(kTipRelationship)) {
+        // (The January 23 build checks the relationship tip without asking
+        // whether it was sent: leaving a girl at level 4 or past, no other
+        // tip comes.)
+        if (from_girl >= 0 && game.girl_state(slot_, from_girl, &her) && her.relationship_level >= 4 &&
+            (store_->january() || !has_message(kTipRelationship))) {
             add_message(kTipRelationship);
         } else if (from_date && !has_message(kTipFirstDate)) {
             add_message(kTipFirstDate);
@@ -5325,7 +5373,7 @@ void LocationScreen::on_departure() {
     game.set_slot_int(slot_, "totalMinutesElapsed", game_minutes_);
     game.set_messages(slot_, messages_);
     // The PC's save point, written to the SD card. The first write of a run
-    // keeps the save it started from as HuniePopSaveData1.game.bak. "Game
+    // keeps the save it started from as <the save>.bak. "Game
     // Saved" shows on the card only if it was written. Only on the way to a
     // normal location, as the PC's departure (a date's, the bonus round's
     // too, isn't saved: continuing the opening from the Outdoor Lounge goes
@@ -5984,10 +6032,10 @@ bool LocationScreen::slot_accepts(int target, int from) {
     if (!it) return false;
     if (to && to->type == 7) return false; // a present
     if (target < Inv::kSlots) {
-        if (from >= Inv::kSlots && to) return tab_takes(inv_.tab, to->type);
+        if (from >= Inv::kSlots && to) return tab_takes(inv_.tab, to->type, store_->january());
         return true;
     }
-    return tab_takes(inv_.tab, it->type);
+    return tab_takes(inv_.tab, it->type, store_->january());
 }
 
 void LocationScreen::show_inventory(bool shown) {
@@ -6248,8 +6296,9 @@ void LocationScreen::update_inventory(float dt, const input::State& in_raw) {
                 fill_item_bubble(*def);
                 v.info_shown = false;
                 v.info_t = 1;
-                // Not misc or panties (as the PC): the toss box.
-                v.toss = def->type != 8 && def->type != 6;
+                // Not misc or panties (as the PC; the January 23 build's
+                // panties can be tossed): the toss box.
+                v.toss = def->type != 8 && (def->type != 6 || store_->january());
                 refresh_inventory();
                 if (sounds_) sounds_->play_ui("InventoryCellApp.itemPickUpSound");
                 platform::log("inventory: picked up slot %d (item %d)", k, def->id);

@@ -1,18 +1,24 @@
 <#
 .SYNOPSIS
-  Builds the players' release: x_release/Nectar.zip.
+  Builds the players' release: x_release/Nectar-Windows.zip, and with
+  -Desktop Nectar-Linux.tar.gz and Nectar-Mac.zip too.
 
 .EXAMPLE
   ./tools/make-release.ps1             # build the converter, the ship 3DS build and the CIA, then zip
   ./tools/make-release.ps1 -SkipBuild  # zip from the last builds
+  ./tools/make-release.ps1 -Desktop x_release/desktop
+      # also Linux and Mac: x_release/desktop holds the two downloads from a
+      # run of the "Linux and Mac programs" workflow on GitHub
+      # (.github/workflows/desktop.yml), nectar-linux and nectar-mac, as
+      # GitHub gives them (.zip)
 
 .NOTES
-  Nectar.zip holds one folder, Nectar:
+  Nectar-Windows.zip holds one folder, Nectar:
     Nectar Setup.exe     double-click: the setup window (tools/setup, .NET 10 Windows
                          Forms, self-contained in one file)
     Nectar.cia           the app for the HOME Menu (unique ID 0xEC7A2), beside the 3dsx
-    README.txt           tools/release/README.txt
-    THIRD-PARTY.txt      tools/release/THIRD-PARTY.txt
+    README.txt           tools/release/README.txt (Windows' parts: pack.py)
+    THIRD-PARTY.txt      tools/release/THIRD-PARTY.txt (likewise)
     version.txt
     setup\               nectar-convert.exe (Release) and MinGW's 3 runtime DLLs,
                          links.txt (the downloads' addresses), the converter's
@@ -21,6 +27,11 @@
                          the setup adds content (and saves)
   Nothing from the game or the extras is in it: the setup downloads the
   extras and converts the player's own copy.
+  Nectar-Linux.tar.gz and Nectar-Mac.zip: the same files with the Linux or
+  Mac programs (Nectar Setup, the converter, innoextract) in place of
+  Windows' (tools/release/pack.py; the Mac's inside Nectar Setup.app, which
+  rcodesign then seals: NECTAR_RCODESIGN or rcodesign on PATH, from
+  https://github.com/indygreg/apple-platform-rs/releases).
   Beside it, nectar-src.zip: the same commit's source (git archive), only
   what building the converter, the 3dsx and the CIA needs, in a folder
   nectar-src with the same version.txt.
@@ -29,7 +40,8 @@
   .NET 10 SDK (dotnet).
 #>
 param(
-    [switch]$SkipBuild
+    [switch]$SkipBuild,
+    [string]$Desktop
 )
 
 $ErrorActionPreference = 'Stop'
@@ -41,7 +53,7 @@ $App = Join-Path $ShipDir 'nectar.3dsx' # the players' build (no debug hooks or 
 $Elf = Join-Path $ShipDir 'nectar.elf'
 $Work = Join-Path $Root 'build\release'
 $Stage = Join-Path $Work 'Nectar'
-$ZipPath = Join-Path $Root 'x_release\Nectar.zip'
+$ZipPath = Join-Path $Root 'x_release\Nectar-Windows.zip'
 $SetupExe = Join-Path $Root 'build\setup-publish\Nectar Setup.exe'
 
 function Find-Tool([string]$EnvName, [string[]]$Candidates) {
@@ -108,8 +120,9 @@ foreach ($d in @($setup, (Join-Path $setup 'converter\data'), (Join-Path $setup 
     New-Item -ItemType Directory -Force $d | Out-Null
 }
 Copy-Item -Force $SetupExe $Stage
-Copy-Text (Join-Path $Src 'README.txt') (Join-Path $Stage 'README.txt')
-Copy-Text (Join-Path $Src 'THIRD-PARTY.txt') (Join-Path $Stage 'THIRD-PARTY.txt')
+foreach ($n in @('README.txt', 'THIRD-PARTY.txt')) {
+    Invoke-Checked 'python' @('-I', (Join-Path $Src 'pack.py'), 'text', (Join-Path $Src $n), 'windows', (Join-Path $Stage $n))
+}
 Copy-Text (Join-Path $Src 'links.txt') (Join-Path $setup 'links.txt')
 Copy-Item -Force $ConvertExe $setup
 foreach ($dll in @('libgcc_s_seh-1.dll', 'libstdc++-6.dll', 'libwinpthread-1.dll')) {
@@ -153,6 +166,25 @@ New-Item -ItemType Directory -Force (Split-Path $ZipPath) | Out-Null
 if (Test-Path $ZipPath) { Remove-Item -Force $ZipPath }
 Compress-Archive -Path $Stage -DestinationPath $ZipPath
 Write-Host ("Release: {0} ({1:N1} MB, commit {2}{3})" -f $ZipPath, ((Get-Item $ZipPath).Length / 1MB), $commit, $dirty)
+
+# ---- Linux and Mac: the same files with their own programs ----------------------------------
+if ($Desktop) {
+    function Find-Download([string]$Name) {
+        $from = @(Get-ChildItem -Path $Desktop -File | Where-Object { $_.Name -like "$Name*" } | Sort-Object LastWriteTime)
+        if ($from.Count -eq 0) { throw "No $Name download in $Desktop (from the workflow's run on GitHub)." }
+        return $from[-1].FullName
+    }
+    $pack = Join-Path $Src 'pack.py'
+    $out = Split-Path $ZipPath
+    Invoke-Checked 'python' @('-I', $pack, 'linux', $Stage, (Find-Download 'nectar-linux'), (Join-Path $out 'Nectar-Linux.tar.gz'))
+    # The Mac app laid out with the 3DS files inside, sealed (ad hoc: no
+    # Apple account), then zipped.
+    $rcodesign = Find-Tool 'NECTAR_RCODESIGN' @((Get-Command rcodesign -ErrorAction SilentlyContinue).Source)
+    $mac = Join-Path $Work 'mac'
+    Invoke-Checked 'python' @('-I', $pack, 'mac', $Stage, (Find-Download 'nectar-mac'), $mac)
+    Invoke-Checked $rcodesign @('sign', (Join-Path $mac 'Nectar\Nectar Setup.app'))
+    Invoke-Checked 'python' @('-I', $pack, 'mac-zip', $mac, (Join-Path $out 'Nectar-Mac.zip'))
+}
 
 # ---- The source beside it: x_release/nectar-src.zip ---------------------------------------
 # What compiling the converter, the 3dsx and the CIA needs, and nothing else

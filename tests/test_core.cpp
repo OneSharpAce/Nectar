@@ -385,6 +385,33 @@ TEST(secret_girls_follow_the_pcs_rules) {
     CHECK_EQ(secret_girl_due(c, &ending), 0);
 }
 
+TEST(secret_girls_follow_the_january_builds_rules) {
+    // The January 23 build: no ending; Venus at eight of the non-secret
+    // girls' panties, Kyu's not counted.
+    using nectar::core::SecretCheck;
+    using nectar::core::secret_girl_due;
+    bool ending = false;
+    SecretCheck c;
+    c.january = true;
+    c.at_post_bonus = c.with_venus = c.venus_panties = c.morning = true;
+    CHECK_EQ(secret_girl_due(c, &ending), 0);
+    CHECK(!ending);
+    c = SecretCheck{};
+    c.january = true;
+    c.venus_locked = c.at_post_bonus = true;
+    c.main_girls_with_panties = 9; // (eight of them and Kyu: not enough in January)
+    c.plain_girls_with_panties = 7;
+    CHECK_EQ(secret_girl_due(c, &ending), 0);
+    c.plain_girls_with_panties = 8;
+    CHECK_EQ(secret_girl_due(c, &ending), 2);
+    // Kyu as in 1.2.0: any girl's panties.
+    c = SecretCheck{};
+    c.january = true;
+    c.kyu_locked = c.at_post_bonus = true;
+    c.girls_with_panties = 1;
+    CHECK_EQ(secret_girl_due(c, &ending), 1);
+}
+
 // ---- The gallery photos' depth files (core/photo_depth.h) ----
 TEST(photo_depth_parses_points_and_cells) {
     const char text[] = "# a comment\n"
