@@ -221,7 +221,7 @@ namespace NectarSetup
             Bar.Value = 0;
             if (!File.Exists(Places.Converter))
             {
-                Status.Text = "nectar-convert.exe is missing from the setup folder. Unpack the whole Nectar.zip again.";
+                Status.Text = "nectar-convert.exe is missing from the setup folder. Unpack the whole Nectar download again.";
                 Status.ForeColor = Bad;
                 FindGame.Enabled = Make.Enabled = ManualMake.Enabled = CleanInstallItem.Enabled = false;
                 ModDownload.Enabled = ModPick.Enabled = false;
@@ -472,7 +472,7 @@ namespace NectarSetup
         {
             if (links.Mod.Count == 0)
             {
-                MessageBox.Show(this, "setup\\links.txt has no link for the mod. Unpack the whole Nectar.zip again.", "Nectar Setup");
+                MessageBox.Show(this, "setup\\links.txt has no link for the mod. Unpack the whole Nectar download again.", "Nectar Setup");
                 return;
             }
             watchSince = DateTime.Now.AddMinutes(-1);
