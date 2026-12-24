@@ -142,8 +142,10 @@ DspAdpcm dsp_adpcm_encode(const std::int16_t* pcm, std::uint32_t count, std::uin
     const std::uint32_t frames = (count + kFrameSamples - 1) / kFrameSamples;
     a.data.assign(static_cast<std::size_t>(frames) * 8, 0);
     int h1 = 0, h2 = 0;
-    std::int16_t x[kFrameSamples], best_out[kFrameSamples], out[kFrameSamples];
-    std::int8_t best_nib[kFrameSamples], nib[kFrameSamples];
+    // (best_*: the first try always wins, its error finite, but GCC can't see
+    // that when optimising; zeroed so it doesn't warn.)
+    std::int16_t x[kFrameSamples], best_out[kFrameSamples] = {}, out[kFrameSamples];
+    std::int8_t best_nib[kFrameSamples] = {}, nib[kFrameSamples];
     for (std::uint32_t f = 0; f < frames; ++f) {
         const std::uint32_t at = f * kFrameSamples;
         const int n = count - at < static_cast<std::uint32_t>(kFrameSamples) ? static_cast<int>(count - at) : kFrameSamples;
