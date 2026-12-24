@@ -6,8 +6,8 @@
 # up draws: --console 2ds), into
 # work/preview/vr/girls with its viewer (work/preview/vr/make_viewer.py).
 # The UI's draw order as LocationScreen::setup_stereo_order sets it with the
-# slider up (the top bar and puzzle panel behind the girls, the chat boxes in
-# front).
+# slider up (the chat boxes in front of both girls; the top bar and puzzle
+# panel over them as the PC's, with the game's depth ceiling: --hud-ceiling).
 #   work/depth-venv/Scripts/python.exe tools/girl-depth/render_vr.py [shot ...]
 #   py -m http.server 8000 --bind 127.0.0.1 --directory work/preview/vr
 #   -> http://localhost:8000/girls/viewer.html
@@ -26,7 +26,7 @@ OUT = ROOT / 'work/preview/vr/girls'
 TMP = ROOT / 'work/girl-depth/vr'
 BUBBLES = ('GirlSpeechBubbleNormal', 'GirlSpeechBubbleDate', 'GirlSpeechBubbleNormalPrompt', 'GirlSpeechBubbleDatePrompt')
 # setup_stereo_order's world z as own z (her parents' -218.75, the alt girl's -275).
-ZS = sum([['--set-z', x] for x in ['TopUI=-200', 'PuzzleUI/PuzzleStatus=121.25'] +
+ZS = ['--hud-ceiling'] + sum([['--set-z', x] for x in
           ['Girl/%s=%g' % (b, -300 + 218.75) for b in BUBBLES] + ['AltGirl/%s=%g' % (b, -302 + 275) for b in BUBBLES]], [])
 HIDE = ['TransitionScreen', 'ActionMenuWindow', 'UIWindows', 'CellPhone', 'PhoneDim', 'PhoneTopStrip', 'GirlStatsUI', 'Tooltip',
         'GiftHeld', 'TapHintStylus', 'TapHintShadow', 'TapHintRipple', 'ItemTooltipContent', 'GirlUIItems', 'PhoneSettingsReloadNote',

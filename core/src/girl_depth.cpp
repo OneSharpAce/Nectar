@@ -1,5 +1,7 @@
 #include "nectar/core/girl_depth.h"
 
+#include "nectar/core/scene.h"
+
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -137,6 +139,28 @@ bool compose_girl_depth(const GirlDepth& d, const int* patches, int count, std::
     shift->resize(n);
     for (std::size_t i = 0; i < n; ++i) (*shift)[i] = d.shift(depth[i]);
     return true;
+}
+
+void set_hud_depth_ceiling(Scene& scene) {
+    // Under the HUD her picture comes no nearer than the HUD's depth less
+    // 0.1 px (layouts/location.txt), and 1 px nearer each 14 px beyond it.
+    static const char* const kHud[] = {
+        "TopUI/DayBoxL", "TopUI/DayBoxR", "TopUI/TimeBox", "TopUI/MunieBox", "TopUI/HunieBoxL", "TopUI/HunieBoxR",
+        "PuzzleUI/PuzzleStatus/PuzzleStatusAffectionMeter", "PuzzleUI/PuzzleStatus/PuzzleStatusResources",
+        "PuzzleUI/PuzzleStatus/PuzzleStatusEffectsContainer/PuzzleStatusEffect0",
+        "PuzzleUI/PuzzleStatus/PuzzleStatusEffectsContainer/PuzzleStatusEffect1",
+        "PuzzleUI/PuzzleStatus/PuzzleStatusEffectsContainer/PuzzleStatusEffect2",
+        "PuzzleUI/PuzzleStatus/PuzzleStatusEffectsContainer/PuzzleStatusEffect3",
+        "PuzzleUI/PuzzleStatus/PuzzleStatusEffectsContainer/PuzzleStatusEffect4",
+        "PuzzleUI/PuzzleStatus/PuzzleStatusEffectsContainer/PuzzleStatusEffect5",
+    };
+    int nodes[sizeof kHud / sizeof kHud[0]];
+    int count = 0;
+    for (const char* path : kHud) {
+        const int n = scene.find_path(path);
+        if (n >= 0) nodes[count++] = n;
+    }
+    scene.set_depth_ceiling(nodes, count, 0.1f, 14.0f);
 }
 
 } // namespace nectar::core

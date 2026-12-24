@@ -235,6 +235,12 @@ public:
     // caller's, kept while set. Call between frames.
     static constexpr int kComposites = 2;
     bool set_composite(int slot, int root, const GirlDepth* depth, bool flip);
+    // The girls in 3D under the HUD drawn over them: no point of a girl's
+    // picture under one of `nodes` (its sprites' bounds as one rect, while
+    // shown on the top screen) comes nearer than that node's depth less
+    // `margin`; beyond the rect she comes 1 px nearer each `reach` px, back
+    // to her own depth (gfx::MeshCeiling). count 0: none. Call between frames.
+    void set_depth_ceiling(const int* nodes, int count, float margin, float reach);
     // A layout `chosen` sprite: loads the sheet <scene>.<collection>.sht (the
     // mod's version first, as at load) for the node's collection, in place of
     // whatever it had; nullptr: its own. Every node of that collection then
@@ -435,6 +441,12 @@ private:
     void composite_corners(int slot, float corners[8], float* x0, float* y0) const; // her grid on the screen (eye 0)
     void draw_composite_picture(int slot);
     void draw_composite(int slot);                     // the mesh, this eye
+    struct Ceiling {
+        int node = -1;
+        std::vector<int> sprites; // it and its sprites below it
+    };
+    std::vector<Ceiling> ceiling_; // set_depth_ceiling
+    float ceiling_margin_ = 0, ceiling_reach_ = 1;
     void free_composite(int slot);
     gfx::Mesh depth_mesh_of(int node) const;
     NodeLayout* layout_ = nullptr; // per node

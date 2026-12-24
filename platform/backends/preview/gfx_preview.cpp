@@ -325,7 +325,8 @@ Mesh create_mesh(const MeshPoint* points, int point_count, const std::uint16_t* 
 
 void destroy_mesh(Mesh mesh) { g_meshes.erase(mesh.id); }
 
-void draw_mesh(Mesh mesh, Texture texture, const float corners[8], const float uv[4], float scale, Color tint) {
+void draw_mesh(Mesh mesh, Texture texture, const float corners[8], const float uv[4], float scale, Color tint,
+               const MeshCeiling* ceiling) {
     auto it = g_meshes.find(mesh.id);
     auto tex = g_textures.find(texture.id);
     if (it == g_meshes.end() || tex == g_textures.end() || !g_current) return;
@@ -339,7 +340,8 @@ void draw_mesh(Mesh mesh, Texture texture, const float corners[8], const float u
         for (int j = 0; j < 3; ++j) {
             const MeshPoint& g = m.points[m.indices[k + j]];
             float x, y;
-            mesh_place(corners, uv, g.s, g.t, g.shift * scale, &x, &y, &u[j], &v[j]);
+            mesh_place(corners, uv, g.s, g.t, 0, &x, &y, &u[j], &v[j]);
+            x += mesh_ceiling(ceiling, x, y, g.shift) * scale;
             p[j][0] = (x - g_origin_x) * g_xscale;
             p[j][1] = y - g_origin_y;
         }

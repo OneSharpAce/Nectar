@@ -35,6 +35,8 @@
 //         PNGs, and her art back to front, for tools/girl-depth (then exits).
 // --girl-3d: the girls in 3D as one picture each, as the game draws them
 //         (layouts/girl-depth/<girl>.txt; with --eye).
+// --hud-ceiling: with --girl-3d, the HUD drawn over them as a depth ceiling
+//         (core::set_hud_depth_ceiling, as the game sets it).
 // --color path=RRGGBBAA: a colour override, as game code sets one.
 // --menu Menu|Offer: START's box or the title's HuniePop3DS offer open
 //         (core/quit_menu), with both screens' dim, as the game draws it.
@@ -118,6 +120,7 @@ int main(int argc, char** argv) {
     float eye = 0;                    // --eye
     std::string layers_out;               // --layers-out prefix (tools/girl-depth)
     std::string girl_look;                // --girl-look hairstyle,outfit[,flags]
+    bool hud_ceiling = false;             // --hud-ceiling
     bool girl_3d = false;                 // --girl-3d: the girls in 3D as one picture each (the game's code)
     std::string bubble; // x0,y0,x1,y1,ax,ay: the item bubble, laid out by the game's own code
     int messages = -1;  // the Messages app with the first N texts of messages.txt (the game's code)
@@ -154,6 +157,7 @@ int main(int argc, char** argv) {
         else if (k == "--layers-out") layers_out = v;
         else if (k == "--girl-look") girl_look = v;
         else if (k == "--girl-3d") { girl_3d = true; --i; }
+        else if (k == "--hud-ceiling") { hud_ceiling = true; --i; }
         else if (k == "--eye") eye = std::strtof(v.c_str(), nullptr); // the 3D slider's eye (Scene::set_eye_shift)
         else if (k == "--text") texts.push_back(v);     // path=text
         else if (k == "--backdrop-top") backdrop_top = v;       // a .tex
@@ -543,6 +547,7 @@ int main(int argc, char** argv) {
             }
             s.set_composite(k, s.find_path(roots[k]), &girl_depths[k], k == 1);
         }
+        if (hud_ceiling) nectar::core::set_hud_depth_ceiling(s);
     }
 
     // The Girl Finder as the game fills it (core/girl_finder_app.h).

@@ -7,6 +7,7 @@
 // the 400 logical columns onto 800 physical ones, so layouts never change and
 // art with more horizontal detail gets shown at full resolution.
 
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 
@@ -121,9 +122,38 @@ struct MeshPoint {
 // `indices`: three a triangle, into `points` (copied, as are the points).
 Mesh create_mesh(const MeshPoint* points, int point_count, const std::uint16_t* indices, int index_count);
 void destroy_mesh(Mesh mesh);
+// A depth ceiling (a girl in 3D under the HUD, drawn over her): no point under
+// a rect (logical px, where the point is before its shift) comes nearer than
+// that rect's shift; beyond its edge the most a point may come grows 1 px per
+// `reach` px, eased into her own depth (no crease where it lets go).
+struct MeshCeiling {
+    static constexpr int kMax = 16;
+    float rect[kMax][5]; // x0, y0, x1, y1, shift
+    int count;
+    float reach;
+};
+inline float mesh_ceiling(const MeshCeiling* c, float x, float y, float shift) {
+    if (!c || c->count <= 0) return shift;
+    float cap = 1e9f;
+    for (int k = 0; k < c->count && k < MeshCeiling::kMax; ++k) {
+        const float* r = c->rect[k];
+        const float dx = x < r[0] ? r[0] - x : x > r[2] ? x - r[2] : 0.0f;
+        const float dy = y < r[1] ? r[1] - y : y > r[3] ? y - r[3] : 0.0f;
+        const float d2 = dx * dx + dy * dy;
+        const float most = r[4] + std::sqrt(d2) / c->reach;
+        if (most < cap) cap = most;
+    }
+    // A soft minimum of her shift and the cap (0.3 px wide).
+    const float soft = 0.3f;
+    float h = 0.5f + 0.5f * (cap - shift) / soft;
+    h = h < 0 ? 0 : h > 1 ? 1 : h;
+    return cap + (shift - cap) * h - soft * h * (1 - h);
+}
 // As draw_quad, the points spread over `corners` / `uv`; each point's x moved
-// by its shift times `scale` (the eye: + left, - right, times the slider).
-void draw_mesh(Mesh mesh, Texture texture, const float corners[8], const float uv[4], float scale, Color tint);
+// by its shift times `scale` (the eye: + left, - right, times the slider),
+// its shift first held under `ceiling` (nullptr: none).
+void draw_mesh(Mesh mesh, Texture texture, const float corners[8], const float uv[4], float scale, Color tint,
+               const MeshCeiling* ceiling = nullptr);
 // A point's place (logical px) and uv (0..1, v down) on the quad, for the
 // backends: at (s, t) across it, its x moved by `dx`.
 inline void mesh_place(const float corners[8], const float uv[4], float s, float t, float dx, float* x, float* y, float* u,

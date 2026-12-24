@@ -2540,22 +2540,23 @@ text GirlFinderPlaceLabel11 font_exo_medium_30px "Vinnie's Restaurant" anchor=4 
 # (Nectar's own).
 sprite FinderHeld GirlSpriteIconSpriteCollection:tiffany_full screen=bottom pos=160,120 scale=1.32 z=-2000 hide
 
-# ---- The 3D slider (the girls up front): depth= is each eye's
-# sideways shift at the slider's top (px; + nearer, - into the screen),
-# children taking their parent's. The place furthest; the UI (the top bar,
-# her stats, the puzzle's status) just off the screen, and with the slider
-# up drawn behind the girls too (game code: their z behind hers, so nothing
-# in front of her looks behind her); the girls in front, back hair to front
-# hair; her chat boxes in front of both girls (below); the travel card over
+# ---- The 3D slider: depth= is each eye's sideways shift at the slider's
+# top (px; + nearer, - into the screen), children taking their parent's.
+# The place furthest; her stats panel just off the screen (behind her, as
+# the PC draws it); the girls in front, back hair to front hair; the top bar
+# and the puzzle's status over them as the PC's, at 1.6, just nearer than
+# her layers (2026-12-23, testers' ask: the HUD in front again; with 3D
+# Style Curved her picture is held just behind it under it, game code); her
+# chat boxes in front of both girls (below); the travel card over
 # everything, nearest. Her layers' depths (3D Style Layers, and a girl with
 # no depth file) close together (spread further, the hair reads as
 # cut-outs, her face off her body): back hair 1.2, body 1.3, clothes 1.4,
 # her face and head with them at 1.4, her bangs a smidge in front at 1.5.
 # Tuned here: no reconvert.
 node Stage/Background depth=-3
-node Stage/TopUI depth=0.3
+node Stage/TopUI depth=1.6
 node Stage/GirlUI depth=0.3
-node Stage/PuzzleUI/PuzzleStatus depth=0.3
+node Stage/PuzzleUI/PuzzleStatus depth=1.6
 node Stage/TransitionScreen depth=2.9  # (nearest: over the chat boxes at 2.7)
 node Stage/Girl depth=1.3
 node Stage/Girl/GirlContainer/GirlPieceContainers/GirlBackhair depth=1.2

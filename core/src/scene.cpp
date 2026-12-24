@@ -677,6 +677,27 @@ bool Scene::set_composite(int slot, int root, const GirlDepth* depth, bool flip)
     return true;
 }
 
+void Scene::set_depth_ceiling(const int* nodes, int count, float margin, float reach) {
+    ceiling_.clear();
+    ceiling_margin_ = margin;
+    ceiling_reach_ = reach > 0 ? reach : 1;
+    for (int k = 0; k < count && static_cast<int>(ceiling_.size()) < gfx::MeshCeiling::kMax; ++k) {
+        if (nodes[k] < 0 || nodes[k] >= node_count_) continue;
+        Ceiling c;
+        c.node = nodes[k];
+        for (int i = 0; i < node_count_; ++i) {
+            if (nodes_[i].component != static_cast<std::uint8_t>(formats::ComponentKind::Sprite)) continue;
+            for (int p = i; p >= 0; p = parent(p)) {
+                if (p == c.node) {
+                    c.sprites.push_back(i);
+                    break;
+                }
+            }
+        }
+        if (!c.sprites.empty()) ceiling_.push_back(std::move(c));
+    }
+}
+
 void Scene::mark_composites() {
     composite_of_.assign(static_cast<std::size_t>(node_count_), 0);
     for (int i = 0; i < node_count_; ++i) {
@@ -845,12 +866,30 @@ void Scene::draw_composite(int slot) {
     // The grid's corners in the picture (drawn from x0, y0).
     const float uw = c.xscale / static_cast<float>(c.target_w), vh = 1.0f / static_cast<float>(c.target_h);
     const float uv[4] = {(corners[0] - x0) * uw, (corners[1] - y0) * vh, (corners[6] - x0) * uw, (corners[7] - y0) * vh};
-    gfx::draw_mesh(c.mesh, gfx::target_texture(c.target), corners, uv, eye_shift_, {255, 255, 255, 255});
+    // The HUD over her (set_depth_ceiling): her points under it held behind it.
+    gfx::MeshCeiling cap{};
+    cap.reach = ceiling_reach_;
+    for (const Ceiling& h : ceiling_) {
+        float r[4] = {1e9f, 1e9f, -1e9f, -1e9f};
+        bool any = false;
+        for (int i : h.sprites) {
+            float a0, b0, a1, b1;
+            if (screen_of(i) != 0 || !node_rect(i, &a0, &b0, &a1, &b1)) continue;
+            r[0] = std::min(r[0], a0), r[1] = std::min(r[1], b0), r[2] = std::max(r[2], a1), r[3] = std::max(r[3], b1);
+            any = true;
+        }
+        if (!any) continue;
+        float* out = cap.rect[cap.count++];
+        for (int k = 0; k < 4; ++k) out[k] = r[k];
+        out[4] = world_[h.node].depth - ceiling_margin_;
+    }
+    gfx::draw_mesh(c.mesh, gfx::target_texture(c.target), corners, uv, eye_shift_, {255, 255, 255, 255}, cap.count ? &cap : nullptr);
 }
 
 void Scene::unload() {
     for (int k = 0; k < kComposites; ++k) free_composite(k);
     composite_of_.clear();
+    ceiling_.clear();
     for (DepthMesh& d : depth_meshes_) {
         if (d.node >= 0) gfx::destroy_mesh(d.mesh);
         d = DepthMesh{};

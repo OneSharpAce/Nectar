@@ -13,7 +13,6 @@ add_library(nectar_core STATIC
     src/girl.cpp
     src/talk.cpp
     src/location_screen.cpp
-    src/mockup.cpp
     src/particles.cpp
     src/profile.cpp
     src/run.cpp

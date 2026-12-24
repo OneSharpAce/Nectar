@@ -774,9 +774,9 @@ private:
     void greet();          // her greeting on arriving
     void load_photo_girls();
     void setup_phone();
-    // The 3D slider (the girls up front): with it up the UI is
-    // drawn behind the girls (its depths behind theirs, layouts/location.txt),
-    // each piece's own z set so its world z is the target; down, the PC's.
+    // The 3D slider: with it up the chat boxes are drawn in front of both
+    // girls (layouts/location.txt), each piece's own z set so its world z is
+    // the target; down, the PC's. The HUD keeps the PC's order (over her).
     void setup_stereo_order();
     void update_stereo_order();
     struct StereoZ {

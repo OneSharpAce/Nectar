@@ -13,6 +13,8 @@
 
 namespace nectar::core {
 
+class Scene;
+
 struct GirlDepth {
     float x0 = 0, y0 = 0, spacing = 1; // the grid's first point and step (stage units)
     int cols = 0, rows = 0;
@@ -37,5 +39,10 @@ bool parse_girl_depth(const char* text, std::size_t size, GirlDepth* out);
 // patch covers take the nearest covered point's. Out: each grid point's
 // shift (px), row by row. False when no patch covers any point.
 bool compose_girl_depth(const GirlDepth& d, const int* patches, int count, std::vector<float>* shift);
+
+// The HUD drawn over the girls (the top bar's boxes, the puzzle's status
+// and its effect slots), each a depth ceiling over the girls in 3D as one
+// picture (Scene::set_depth_ceiling): her picture just behind it there.
+void set_hud_depth_ceiling(Scene& scene);
 
 } // namespace nectar::core

@@ -2915,20 +2915,22 @@ void LocationScreen::load_background() {
 
 void LocationScreen::setup_stereo_order() {
     // World z (more negative nearer): the main girl's pieces -222 .. -228,
-    // the other's -279 .. -285; her stats panel -126, the place -50. The UI
-    // behind both girls, in front of her stats: the top bar -200 (else -300),
-    // the puzzle's status -210 (-359). The chat boxes in front of both girls
-    // (with the girls as one picture, a two-girl scene's would sit behind
-    // the other girl): -300 / -302, their prompts -310 /
-    // -312 (in front of each); at depth 2.7, nearer than any girl
-    // (layouts/location.txt). Own z = target - its parents'.
+    // the other's -279 .. -285; the top bar -300 and the puzzle's status
+    // -359, over both girls as the PC's, at depth 1.6, just nearer than the
+    // girls' layers (layouts/location.txt; 2026-12-23, testers' ask: the HUD
+    // in front again). The chat boxes in front of both girls too (in the PC
+    // each girl's is under the other girl): -300 / -302, their prompts -310 /
+    // -312 (in front of each); at depth 2.7, nearer than any girl. Own z =
+    // target - its parents'.
     static const struct { const char* path; float world; } kTargets[] = {
-        {"TopUI", -200}, {"PuzzleUI/PuzzleStatus", -210},
         {"Girl/GirlSpeechBubbleNormal", -300}, {"Girl/GirlSpeechBubbleDate", -300},
         {"Girl/GirlSpeechBubbleNormalPrompt", -310}, {"Girl/GirlSpeechBubbleDatePrompt", -310},
         {"AltGirl/GirlSpeechBubbleNormal", -302}, {"AltGirl/GirlSpeechBubbleDate", -302},
         {"AltGirl/GirlSpeechBubbleNormalPrompt", -312}, {"AltGirl/GirlSpeechBubbleDatePrompt", -312},
     };
+    // The girls as one picture (3D Style Curved) reach nearer than the HUD:
+    // under it her picture is held just behind it (core/girl_depth.h).
+    set_hud_depth_ceiling(scene_);
     stereo_z_.clear();
     stereo_order_ = false;
     for (const auto& t : kTargets) {
@@ -2950,7 +2952,7 @@ void LocationScreen::update_stereo_order() {
     for (const StereoZ& s : stereo_z_) {
         if (NodeAnim* a = scene_.anim(s.node)) a->z = on ? s.stereo : s.flat;
     }
-    platform::log("3d: the UI %s the girls", on ? "behind" : "in front of");
+    platform::log("3d: the chat boxes %s", on ? "in front of both girls" : "as the PC's");
 }
 
 void LocationScreen::update(float dt, const input::State& raw) {

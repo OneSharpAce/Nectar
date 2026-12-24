@@ -545,6 +545,7 @@ struct MeshKey {
     float corners[8], uv[4], scale;
     Color tint;
     std::uint32_t texture;
+    MeshCeiling ceiling; // (count 0: none)
     bool operator==(const MeshKey& o) const { return std::memcmp(this, &o, sizeof *this) == 0; }
 };
 struct MeshSlot {
@@ -599,7 +600,8 @@ void destroy_mesh(Mesh mesh) {
     free_mesh(g_meshes[mesh.id - 1]);
 }
 
-void draw_mesh(Mesh mesh, Texture texture, const float corners[8], const float uv[4], float scale, Color tint) {
+void draw_mesh(Mesh mesh, Texture texture, const float corners[8], const float uv[4], float scale, Color tint,
+               const MeshCeiling* ceiling) {
     if (mesh.id == 0 || mesh.id > kMaxMeshes || !g_meshes[mesh.id - 1].used) return;
     if (texture.id == 0 || texture.id > kMaxTextures || !g_texture_used[texture.id - 1]) return;
     MeshSlot& m = g_meshes[mesh.id - 1];
@@ -615,13 +617,20 @@ void draw_mesh(Mesh mesh, Texture texture, const float corners[8], const float u
     key.scale = scale;
     key.tint = tint;
     key.texture = texture.id;
+    if (ceiling && ceiling->count > 0) {
+        key.ceiling.count = ceiling->count < MeshCeiling::kMax ? ceiling->count : MeshCeiling::kMax;
+        key.ceiling.reach = ceiling->reach;
+        std::memcpy(key.ceiling.rect, ceiling->rect, sizeof(float) * 5 * key.ceiling.count);
+    }
+    const MeshCeiling* cap = key.ceiling.count ? &key.ceiling : nullptr;
     Vertex* pts = m.eyes[e];
     if (!m.built[e] || !(m.key[e] == key)) {
         const Color c = premultiply(tint);
         for (int i = 0; i < m.count; ++i) {
             const MeshPoint& g = m.points[i];
             float x, y, u, v;
-            mesh_place(corners, uv, g.s, g.t, g.shift * scale, &x, &y, &u, &v);
+            mesh_place(corners, uv, g.s, g.t, 0, &x, &y, &u, &v);
+            x += mesh_ceiling(cap, x, y, g.shift) * scale;
             pts[i] = {x, y, u, 1 - v, c.r, c.g, c.b, c.a}; // (v: the GPU's t runs upward)
         }
         GSPGPU_FlushDataCache(pts, sizeof(Vertex) * m.count);

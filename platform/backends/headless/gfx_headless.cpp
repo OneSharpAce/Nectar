@@ -61,7 +61,7 @@ Mesh create_mesh(const MeshPoint* points, int point_count, const std::uint16_t* 
     return {id};
 }
 void destroy_mesh(Mesh) {}
-void draw_mesh(Mesh mesh, Texture, const float*, const float*, float, Color) {
+void draw_mesh(Mesh mesh, Texture, const float*, const float*, float, Color, const MeshCeiling*) {
     if (mesh.valid()) g_quads += g_mesh_triangles[mesh.id % 64];
 }
 // Off-screen pictures: a texture id each, nothing drawn.

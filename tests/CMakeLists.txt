@@ -5,7 +5,6 @@ add_executable(nectar_tests
     test_core.cpp
     test_converter.cpp
     test_frame.cpp
-    test_mockup.cpp
     test_tween.cpp
     test_save.cpp
     test_puzzle.cpp)
