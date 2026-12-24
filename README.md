@@ -19,6 +19,7 @@ or buttons, and reads and writes the PC game's own save files.
 ## Contents
 - [Features](#features)
 - [Gallery](#gallery)
+- [What players say](#what-players-say)
 - [Installation](#installation)
 - [Controls](#controls)
 - [Deviations from the PC game](#deviations-from-the-pc-game)
@@ -64,6 +65,14 @@ or buttons, and reads and writes the PC game's own save files.
 | <img src="docs/media/gallery-anniversary.png" width="360" alt="The gallery's 10th Anniversary page"> | |
 
 Captured in the Azahar emulator in the 400px mode.
+
+## What players say
+
+> Finished HuniePop (Nectar) 100% last night. Great project and great
+> gameplay, mods and cheats ran perfectly, everything graphically looked
+> amazing! Everything was well done from beginning to end!
+>
+> — **Popper_26**, December 2026 (a full 100% playthrough)
 
 ## Installation
 **You need:**
