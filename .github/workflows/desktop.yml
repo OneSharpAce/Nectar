@@ -1,6 +1,6 @@
 # Nectar Setup's programs for Linux and Mac: the converter, innoextract and
 # the Setup window. Started by hand (Actions > Linux and Mac programs > Run
-# workflow), or by a push to the cross-platform-setup branch; each run
+# workflow), or by a push to main; each run
 # leaves two downloads, nectar-linux and nectar-mac (a
 # .tar.gz in each, so the programs keep their permission to run), for
 # tools/make-release.ps1 -Desktop. The 3DS files are built on Windows.
@@ -9,7 +9,7 @@ name: Linux and Mac programs
 on:
   workflow_dispatch:
   push:
-    branches: [cross-platform-setup]
+    branches: [main]
 
 permissions:
   contents: read
