@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <cstdio>
 #include <sstream>
 
 namespace nectar::converter {
@@ -85,6 +86,15 @@ bool parse_atlas_table(const std::string& text, AtlasTable* out, std::string* er
             m.author = word(ls);
             if (m.id.empty() || m.name.empty()) return bad();
             out->mods.push_back(m);
+        } else if (kind == "sprite-place") {
+            // sprite-place <collection> <sprite> <x>,<y> <x>,<y> (1.2.0, January 23)
+            AtlasTable::SpritePlace sp;
+            std::string a, b;
+            ls >> sp.collection >> sp.sprite >> a >> b;
+            if (std::sscanf(a.c_str(), "%f,%f", &sp.x[0], &sp.y[0]) != 2 || std::sscanf(b.c_str(), "%f,%f", &sp.x[1], &sp.y[1]) != 2) {
+                return bad();
+            }
+            out->places.push_back(sp);
         } else if (kind == "mod-atlas") {
             // mod-atlas <id> <girl> crc32=<hex>
             std::string id, girl, crc;
@@ -117,6 +127,7 @@ std::uint32_t atlas_crc(const AssetSet& set, const std::string& file, std::int32
 
 ModFound find_texture_mod(const AtlasTable& table, const AssetSet& installed, const AssetSet* backup) {
     ModFound found;
+    found.places = table.places;
     std::map<std::string, std::uint32_t> crcs;
     for (const AtlasTable::Atlas& a : table.atlases) {
         const std::uint32_t c = atlas_crc(installed, a.file, a.path_id);

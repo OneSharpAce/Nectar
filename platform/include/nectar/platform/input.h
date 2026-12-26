@@ -31,9 +31,17 @@ struct State {
     std::uint32_t held = 0, pressed = 0, released = 0;
     Touch touch;
     float stick_x = 0, stick_y = 0; // -1..1, y up
+    // The gyroscope, while it's on (set_gyro): how fast the console turns to
+    // the left, degrees a second, about the real vertical (the accelerometer
+    // tells which way is up), however it's held. 0 while off, and on the PC
+    // backends.
+    float turn_dps = 0;
 };
 
 void poll();
+// The gyroscope on or off (it draws power: on only while something uses it).
+// Cheap to call every frame.
+void set_gyro(bool on);
 const State& state();
 
 } // namespace nectar::input

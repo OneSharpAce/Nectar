@@ -63,6 +63,28 @@ TEST(fs_reads_whole_file_and_rejects_small_buffer) {
     std::remove(path);
 }
 
+TEST(fs_finish_write_restores_a_write_stopped_before_its_rename) {
+    // write_file's last two steps: the old file deleted, the new one renamed
+    // from .tmp. A power cut between them leaves only the .tmp.
+    const std::string full = std::string(nectar::fs::root()) + "fs_finish.bin";
+    CHECK(nectar::fs::write_file("fs_finish.bin", "old", 3));
+    CHECK(!nectar::fs::finish_write("fs_finish.bin")); // (the file's there: nothing to do)
+    std::FILE* f = std::fopen((full + ".tmp").c_str(), "wb");
+    CHECK(f != nullptr);
+    if (!f) return;
+    std::fputs("new!", f);
+    std::fclose(f);
+    std::remove(full.c_str());
+    CHECK(nectar::fs::finish_write("fs_finish.bin"));
+    char buffer[8] = {};
+    std::uint32_t got = 0;
+    CHECK(nectar::fs::read_file("fs_finish.bin", buffer, sizeof buffer, &got));
+    CHECK_EQ(got, 4u);
+    CHECK(std::memcmp(buffer, "new!", 4) == 0);
+    CHECK(!nectar::fs::finish_write("missing.bin")); // (no file and no .tmp)
+    std::remove(full.c_str());
+}
+
 #include "nectar/core/settings.h"
 
 TEST(settings_round_trip_and_defaults) {
@@ -78,6 +100,52 @@ TEST(settings_round_trip_and_defaults) {
     CHECK(save_settings(s)); // replaces the existing file
     CHECK(load_settings().wide_top);
     std::remove((std::string(nectar::fs::root()) + "settings.txt").c_str());
+}
+
+TEST(settings_bonus_drain_values_and_the_test_builds_bit) {
+    using namespace nectar::core;
+    const std::string path = std::string(nectar::fs::root()) + "settings.txt";
+    std::remove(path.c_str());
+    CHECK(load_settings().bonus_drain == BonusDrain::Normal); // the default: as the PC
+    Settings s;
+    for (BonusDrain d : {BonusDrain::Normal, BonusDrain::Half, BonusDrain::None}) {
+        s.bonus_drain = d;
+        CHECK(save_settings(s));
+        CHECK(load_settings().bonus_drain == d);
+    }
+    // A test build's No Drain switch (cheats bit 8) reads as No Drain, the bit cleared.
+    std::FILE* f = std::fopen(path.c_str(), "wb");
+    CHECK(f != nullptr);
+    if (!f) return;
+    std::fputs("cheats=101\n", f);
+    std::fclose(f);
+    const Settings old = load_settings();
+    CHECK(old.bonus_drain == BonusDrain::None);
+    CHECK_EQ(old.cheats, 1u);
+    std::remove(path.c_str());
+}
+
+TEST(settings_motion_values_and_old_names) {
+    using namespace nectar::core;
+    const std::string path = std::string(nectar::fs::root()) + "settings.txt";
+    std::remove(path.c_str());
+    CHECK(load_settings().motion == Motion::Auto); // the default
+    Settings s;
+    for (Motion m : {Motion::Off, Motion::Auto, Motion::Gyro}) {
+        s.motion = m;
+        CHECK(save_settings(s));
+        CHECK(load_settings().motion == m);
+    }
+    // Before 2026-12-25 it was off / background / both: both moved ones are Auto now.
+    for (const char* old : {"motion=background\n", "motion=both\n"}) {
+        std::FILE* f = std::fopen(path.c_str(), "wb");
+        CHECK(f != nullptr);
+        if (!f) return;
+        std::fputs(old, f);
+        std::fclose(f);
+        CHECK(load_settings().motion == Motion::Auto);
+    }
+    std::remove(path.c_str());
 }
 
 TEST(settings_keep_hidden_menu_choices) {

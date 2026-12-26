@@ -5,10 +5,11 @@ HuniePop for the 3DS and 2DS family, written from scratch in C++. It plays
 the PC game's dates, puzzles, phone and gallery on two screens, with touch
 or buttons, and reads and writes the PC game's own save files.
 
-> **No game content is included.** Nectar contains no art, sound, text or
-> data from HuniePop. Nectar Setup makes the 3DS files from **your own
-> copy** of the game (Steam or GOG), on your PC. HuniePop is an adult game:
-> 18+ only.
+> **No game files are included.** Nectar's code and downloads hold none of
+> HuniePop's art, music, voices or dialogue. Nectar Setup makes the 3DS files
+> from **your own copy** of the game (Steam or GOG), on your PC. The
+> screenshots on this page show HuniePop's art (© HuniePot) running in
+> Nectar. HuniePop is an adult game: 18+ only.
 
 <p align="center">
   <img src="docs/media/title.png" width="300" alt="The title screen on both screens">
@@ -34,22 +35,25 @@ or buttons, and reads and writes the PC game's own save files.
   trait, ending and secret girl, with the PC game's rules, timings and
   random numbers, so the same seed gives the same boards.
 - **Your PC save works.** Nectar reads and writes the PC game's
-  `HuniePopSaveData1.game`, so a save can go from PC to 3DS and back.
+  `HuniePopSaveData1.game`, so a save can go from PC to 3DS and back
+  (`HuniePopSaveData.game` when your copy is the January 23, 2015 build).
+  With no game started, Nectar offers to load a save from HuniePop3DS
+  (another 3DS port).
 - **Two screens.** The girl and her place on the top screen; the menus,
   the phone, the gifts and the puzzle board on the touch screen.
 - **Touch or buttons.** Everything the mouse does on the PC is a tap or a
   drag; the whole game can also be played with the buttons alone.
-- **800px top screen** on the New 3DS (and the Old 3DS by choice), for the
-  art at twice the width of the standard mode.
+- **800px top screen** on every console but the original 2DS, for the art
+  at twice the width of the standard 400px mode (Settings switches it).
 - **Stereoscopic 3D.** The places, the girls and the gallery photos get
   depth with the 3D slider, in two styles (Curved or Layers).
 - **The photo gallery**, with the PC game's alternates, censored or
   uncensored as your save is.
 - **10th-anniversary extras** (optional, downloaded by Setup): Audrey's
   bonus photo and the anniversary cover as a gallery page of its own.
-- **Hidden settings** behind a button code: censorship, cheats (money,
-  hunie, moves, sentiment, passion, food and drink) and support for a
-  fan-made texture mod.
+- **Censorship** in Settings, and **hidden settings** behind a button code:
+  cheats (nudity, moves, sentiment, passion, food and drink, money and
+  hunie) and support for a fan-made texture mod.
 - **A HOME Menu icon** through the CIA, which holds the app only. The game's
   files stay on the SD card.
 
@@ -79,8 +83,9 @@ Captured in the Azahar emulator in the 400px mode.
 - a 3DS or 2DS with custom firmware (Luma3DS) and the Homebrew Launcher
   (a New 3DS or New 2DS XL runs it best), or the Azahar emulator;
 - HuniePop from Steam or GOG, and a computer with Windows, Linux (64-bit,
-  2022 on) or macOS 12 or newer. Any copy works: Windows, Linux or Mac,
-  installed, or on Linux and Mac just GOG's installer for it.
+  2022 on) or macOS 12 or newer. On Windows, the installed Windows game; on
+  Linux and Mac, any installed copy (Windows, Linux or Mac) or just GOG's
+  installer for it.
 
 <p align="center"><img src="docs/media/setup-ready.png" width="360" alt="Nectar Setup's window"></p>
 
@@ -88,7 +93,8 @@ Captured in the Azahar emulator in the 400px mode.
 1. Download Nectar from the [Releases](../../releases) page for your
    computer and unpack it:
    - **Windows:** `Nectar-Windows.zip`, unzipped into a folder (not inside
-     OneDrive: Setup makes about 1.5 GB of files). Run **Nectar Setup.exe**.
+     OneDrive: Setup makes about 800 MB of files there). Run **Nectar
+     Setup.exe**.
    - **Linux:** `Nectar-Linux.tar.gz`, extracted into a folder. Run
      **Nectar Setup** in it.
    - **Mac:** `Nectar-Mac.zip`, double-clicked. Open **Nectar Setup**. The
@@ -102,19 +108,22 @@ Captured in the Azahar emulator in the 400px mode.
       unpacks the game's files from it.
    2. **Where you play:** Azahar, your 3DS's SD card in your PC, or your
       3DS over Wi-Fi (run ftpd on the 3DS and type the address it shows).
+      For Azahar, Setup can also install `Nectar.cia` in its game list.
    3. **Extras:** copy your PC save, download the 10th-anniversary art,
       and an optional texture mod.
 3. Press **Convert and Install**. The first time takes several minutes.
 4. Start Nectar from the Homebrew Launcher (or Azahar). For a HOME Menu
-   icon, install `Nectar.cia` with FBI or another CIA installer. Install
-   the new CIA again after every update.
+   icon, install `Nectar.cia` with FBI or another CIA installer (Setup puts
+   it in the card's `cias` folder). Install the new CIA again after every
+   update.
 
 Run Setup again to add the extras or after an update. Your saves and
 settings are kept. Nectar makes the sound firmware (`sd:/3ds/dspfirm.cdc`)
 from your console the first time if it isn't there.
 
 When Nectar finds files made by an older Setup, it asks you to run the new
-Setup once.
+Setup once; when its HOME Menu copy is older than its files, it asks you to
+install the new `Nectar.cia`.
 
 ## Controls
 Touch works everywhere, as the mouse does on the PC. The buttons do too:
@@ -153,6 +162,8 @@ why. In short:
   own voice.
 - The 10th-anniversary art adds a fifth photo for Audrey and a page of its
   own.
+- Settings the PC lacks: the 800px or 400px screen, the girls' size, the 3D
+  style, the gift column's side, the message light and the drift.
 
 ## Building from source
 Nectar builds on Windows. Nothing from HuniePop is needed to build it; the
@@ -162,7 +173,7 @@ converter makes the game's files later, from a player's own copy.
 - [devkitPro](https://devkitpro.org/wiki/Getting_Started) with the 3DS
   packages (`3ds-dev`), installed to `C:\devkitPro`. If it's elsewhere, set
   `NECTAR_DKP_BASH` to its `msys2\usr\bin\bash.exe`.
-- A host C++20 compiler with CMake and Ninja, for the converter and the
+- A host C++17 compiler with CMake and Ninja, for the converter and the
   tests. The scripts find CLion's bundled MinGW, CMake and Ninja; otherwise
   set `NECTAR_HOST_CMAKE`, `NECTAR_HOST_CXX` (g++) and `NECTAR_HOST_NINJA`
   to their full paths.
@@ -174,8 +185,10 @@ converter makes the game's files later, from a player's own copy.
   workflow on GitHub (Actions; `.github/workflows/desktop.yml`). It builds
   the converter, innoextract and Nectar Setup (`tools/setup-x`, Avalonia on
   .NET 8) for both; put its two downloads in a folder and pass it to
-  `make-release.ps1 -Desktop`. The converter and its tests also build on
-  Linux and macOS with CMake alone (`cmake -S . -B build -G Ninja`).
+  `make-release.ps1 -Desktop`, which seals the Mac app with `rcodesign`
+  (set `NECTAR_RCODESIGN`, or put it on PATH). The converter and its tests
+  also build on Linux and macOS with CMake alone
+  (`cmake -S . -B build -G Ninja`).
 
 **Build:**
 ```powershell
@@ -183,7 +196,7 @@ converter makes the game's files later, from a player's own copy.
 ./tools/build.ps1 3ds -Ship      # the players' build: build/3ds-ship/app/nectar.3dsx
 ./tools/build.ps1 3ds -Release   # testers' build, with the debug keys
 ./tools/build.ps1 3ds            # debug build
-./tools/make-release.ps1         # everything, then x_release/Nectar-Windows.zip with the CIA
+./tools/make-release.ps1         # everything, then x_release/Nectar-Windows.zip (with the CIA) and nectar-src.zip
 ./tools/make-release.ps1 -Desktop x_release/desktop   # also Nectar-Linux.tar.gz and Nectar-Mac.zip
 ```
 
@@ -212,6 +225,8 @@ layouts/     the screen layouts and the 3D depth files
 tools/       build and deploy scripts, nectar-convert, Nectar Setup, helpers
 tests/       host unit tests
 third_party/ stb_image, stb_vorbis, rg_etc1
+art/         Nectar's own art (icon, banner) and the stylus
+docs/        DESIGN.md, DEVIATIONS.md and the pictures on this page
 ```
 
 ## Design
@@ -230,9 +245,13 @@ why its screens and menus work the way they do.
 | **Motivation / Encouragement** | ratking |
 | **Stylus cursor** | globalreject ([Normal.cur](https://www.rw-designer.com/cursor-detail/7091), CC BY) |
 | **DSP firmware dump** | based on [DSP1](https://github.com/zoogie/DSP1) by zoogie |
-| **10th Anniversary art** | Ninamo (Audrey), Kopianget (the cover), downloaded by Setup |
+| **10th Anniversary art** | Ninamo (Audrey), Kopianget (the cover): HuniePot's art, downloaded by Setup |
 | **Nude During Sex (Enhanced Art) mod** | Zoiney (optional, downloaded by the player) |
 | **Special thanks** | HunieDev, for making HuniePop |
+
+HuniePop itself is © 2015 HuniePot: designed, programmed and written by
+Ryan Koons, with its art, music and voice team named in the game's own
+credits.
 
 Nectar's code was written with the help of AI: Claude (Claude Code, by
 Anthropic) helped write it.
@@ -242,18 +261,34 @@ Third-party code and art: [THIRD-PARTY.md](THIRD-PARTY.md).
 ## License
 Nectar's code is under the [MIT License](LICENSE), Copyright (c) 2026
 OneSharpAce. Third-party code keeps its own licence (see
-[THIRD-PARTY.md](THIRD-PARTY.md)). The license covers Nectar's code only,
-not HuniePop or anything made from it.
+[THIRD-PARTY.md](THIRD-PARTY.md)). The license covers Nectar's code only:
+not HuniePop, the files Nectar Setup makes from it, or the screenshots in
+`docs/media`, which show HuniePot's art.
 
 ## Legal
 - Nectar is a fan project. It is **not affiliated with, endorsed by or
   connected to HuniePot** or HunieDev. HuniePop and its characters, art,
-  music and text belong to their owners.
-- This repository and the releases contain **no HuniePop content**. You
-  need your own copy of the game; Nectar Setup converts it on your PC.
+  music, voices and text are © 2015 HuniePot.
+- The code and the release downloads contain **none of HuniePop's files**.
+  You need your own copy of the game; Nectar Setup converts it on your PC.
+  The code names the game's own parts (its scenes, sprites, fields, places
+  and girls) so the converter and the game can find them in your copy, and
+  quotes the few words of the game that Nectar changes.
+- Apart from that, the repository's only HuniePop material is the
+  screenshots and clips on this page and in [docs/DESIGN.md](docs/DESIGN.md)
+  (the `docs/media` folder). They show HuniePop running in Nectar,
+  converted from a legally owned copy, so the art in them is HuniePot's
+  (the 10th Anniversary page shows HuniePot's anniversary cover). They're
+  here only to show what the port looks like. Nectar Setup's window and
+  Nectar's icon and banners are the project's own.
 - **Never share the converted files** (the `3ds/nectar/content` folder) or
   builds that include them. They hold the game's content.
 - Contributions that include game files, converted content or anything
   extracted from the game are not accepted.
-- The screenshots on this page show the game's art as converted from a
-  legally owned copy, to show what the port looks like.
+- The 10th-anniversary art is HuniePot's. Nectar Setup downloads it from
+  where it's posted (the HuniePop wiki and HuniePot's Google Drive); it
+  isn't in this repository or the downloads.
+- The Nude During Sex (Enhanced Art) mod is Zoiney's. Nectar doesn't include
+  or host it: Setup opens its download page and the player downloads it.
+- Nintendo 3DS and Nintendo 2DS are trademarks of Nintendo. Nectar is
+  unofficial homebrew, not affiliated with or endorsed by Nintendo.

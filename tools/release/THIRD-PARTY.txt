@@ -3,11 +3,121 @@
 Third-party notices
 ===================
 
-Nectar's DSP firmware dump (it makes sd:/3ds/dspfirm.cdc from your console's
-Home Menu when it isn't there) follows DSP1 by zoogie, including the LZSS
-decompressor DSP1 takes from ctrtool:
+Nectar's own code is under the MIT License, Copyright (c) 2026 OneSharpAce
+(the LICENSE file in its source: https://github.com/OneSharpAce/Nectar).
+The parts below come from others and keep their own licences. Nothing from
+HuniePop is in this download: HuniePop is (c) 2015 HuniePot, and the setup
+makes the 3DS files from your own copy.
 
-  DSP1 - https://github.com/zoogie/DSP1
+
+In the 3DS app (nectar.3dsx and Nectar.cia)
+-------------------------------------------
+  - libctru, citro3d and citro2d, by devkitPro's contributors (zlib licence,
+    https://github.com/devkitPro), built with devkitARM, whose newlib C
+    library and GCC runtime are in the app.
+
+  - The DSP firmware dump (it makes sd:/3ds/dspfirm.cdc from your console's
+    Home Menu when it isn't there) follows DSP1 by zoogie
+    (https://github.com/zoogie/DSP1, MIT licence, notice below), including
+    the LZSS decompressor DSP1 takes from ctrtool (by neimod; now in
+    https://github.com/3DSGuy/Project_CTR).
+
+  - The easing curves follow Robert Penner's easing equations (BSD licence,
+    notice below).
+
+  - The stylus in Talk With Her (the tap hint): "Normal.cur" by globalreject,
+    https://www.rw-designer.com/cursor-detail/7091, published under the
+    "Attribution Required (CC by)" licence,
+    https://www.rw-designer.com/licenses (Creative Commons Attribution).
+    Changed for Nectar: cropped, scaled to 2x, smoothed, and a shadow added.
+
+
+In the converter (nectar-convert, in the setup folder)
+------------------------------------------------------
+  - stb_image and stb_vorbis by Sean Barrett (public domain, or MIT;
+    https://github.com/nothings/stb).
+  - rg_etc1 by Rich Geldreich (zlib licence,
+    https://github.com/richgel999/rg-etc1).
+{windows}
+
+
+In the Windows programs
+-----------------------
+  - Nectar Setup.exe includes .NET 10 and Windows Forms, by the .NET
+    Foundation and Contributors (MIT licence, notice below;
+    https://github.com/dotnet/runtime, https://github.com/dotnet/winforms).
+    Their own third-party notices:
+    https://github.com/dotnet/runtime/blob/release/10.0/THIRD-PARTY-NOTICES.TXT
+    https://github.com/dotnet/winforms/blob/release/10.0/THIRD-PARTY-NOTICES.TXT
+
+  - The converter comes with MinGW-w64's runtime DLLs, from GCC 15.2.0
+    (the MinGW-w64 build that comes with CLion):
+      libstdc++-6.dll and libgcc_s_seh-1.dll: GCC's runtime libraries, under
+      the GNU General Public License 3 with the GCC Runtime Library
+      Exception 3.1 (https://www.gnu.org/licenses/gpl-3.0.html,
+      https://www.gnu.org/licenses/gcc-exception-3.1.html). GCC's source:
+      https://gcc.gnu.org.
+      libwinpthread-1.dll: MinGW-w64's winpthreads (MIT licence, with parts
+      under a BSD licence; notices below; https://www.mingw-w64.org).
+{linux}
+
+
+In the Linux programs
+---------------------
+  - The converter has GCC's C++ runtime (libstdc++ and libgcc) built in,
+    under the GPL 3 with the GCC Runtime Library Exception 3.1
+    (https://www.gnu.org/licenses/gcc-exception-3.1.html).
+{linux mac}
+
+
+In Nectar Setup on Linux and Mac
+--------------------------------
+  - innoextract (it reads GOG's Windows installer), Copyright (C) 2011-2020
+    Daniel Scharrer, under the zlib licence:
+    https://github.com/dscharrer/innoextract
+{linux}
+    Built with Boost (Boost Software License 1.0, https://www.boost.org),
+    liblzma from XZ Utils (public domain, https://tukaani.org/xz/), zlib by
+    Jean-loup Gailly and Mark Adler (zlib licence, https://zlib.net) and
+    bzip2/libbzip2 by Julian Seward (BSD-style licence,
+    https://sourceware.org/bzip2/).
+{mac}
+    Built with Boost (Boost Software License 1.0, https://www.boost.org) and
+    liblzma from XZ Utils (public domain, https://tukaani.org/xz/); it uses
+    macOS's own zlib and bzip2.
+{linux mac}
+
+  - .NET 8, by the .NET Foundation and Contributors (MIT licence,
+    https://github.com/dotnet/runtime). .NET's own third-party notices:
+    https://github.com/dotnet/runtime/blob/v8.0.0/THIRD-PARTY-NOTICES.TXT
+
+  - Avalonia, Copyright (c) AvaloniaUI OÜ (MIT licence,
+    https://github.com/AvaloniaUI/Avalonia); MicroCom.Runtime, Copyright (c)
+    2021 Nikita Tsukanov (MIT); Tmds.DBus.Protocol, Copyright 2006 Alp Toker,
+    2010 Other Contributors, 2016 Tom Deseyn (MIT); SharpCompress, Copyright
+    (c) 2014 Adam Hathcock (MIT, https://github.com/adamhathcock/sharpcompress).
+
+  - SkiaSharp 2.88.9 and HarfBuzzSharp 7.3.0.3, Copyright (c) 2015-2016
+    Xamarin, Inc. and (c) 2017-2018 Microsoft Corporation (MIT,
+    https://github.com/mono/SkiaSharp), with Skia (BSD 3-clause) and
+    HarfBuzz (Old MIT), and the libraries Skia has built in: libpng,
+    libjpeg-turbo, libwebp, expat, zlib, FreeType and Adobe's DNG SDK. This
+    software is based in part on the work of the Independent JPEG Group.
+    Portions of this software are copyright (c) The FreeType Project
+    (www.freetype.org). All rights reserved. Their notices are in the
+    THIRD-PARTY-NOTICES.txt of the SkiaSharp package:
+    https://www.nuget.org/packages/SkiaSharp/2.88.9
+
+  - The Inter typeface, Copyright 2020 The Inter Project Authors
+    (https://github.com/rsms/inter), under the SIL Open Font License 1.1
+    (https://openfontlicense.org).
+{all}
+
+
+Notices
+=======
+
+DSP1 - https://github.com/zoogie/DSP1
 
   Copyright (C) 2017 zoogie
 
@@ -29,28 +139,104 @@ decompressor DSP1 takes from ctrtool:
   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
   SOFTWARE.
 
-The stylus in Talk With Her: "Normal.cur" by globalreject (rw-designer.com),
-under "Attribution Required (CC BY)": see setup/art/CREDITS.md.
+Robert Penner's easing equations
 
+  TERMS OF USE - EASING EQUATIONS
+
+  Open source under the BSD License.
+
+  Copyright (c) 2001 Robert Penner
+  All rights reserved.
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions are met:
+
+    * Redistributions of source code must retain the above copyright notice,
+      this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above copyright
+      notice, this list of conditions and the following disclaimer in the
+      documentation and/or other materials provided with the distribution.
+    * Neither the name of the author nor the names of contributors may be used
+      to endorse or promote products derived from this software without
+      specific prior written permission.
+
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+  AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+  IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+  ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
+  LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+  CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+  SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+  INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+  CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+  POSSIBILITY OF SUCH DAMAGE.
+{windows}
+
+MinGW-w64's winpthreads (libwinpthread-1.dll)
+
+  Copyright (c) 2011 mingw-w64 project
+
+  Permission is hereby granted, free of charge, to any person obtaining a
+  copy of this software and associated documentation files (the "Software"),
+  to deal in the Software without restriction, including without limitation
+  the rights to use, copy, modify, merge, publish, distribute, sublicense,
+  and/or sell copies of the Software, and to permit persons to whom the
+  Software is furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+  DEALINGS IN THE SOFTWARE.
+
+  Parts of this library are derived by:
+
+  Posix Threads library for Microsoft Windows
+
+  Use at own risk, there is no implied warranty to this code.
+  It uses undocumented features of Microsoft Windows that can change
+  at any time in the future.
+
+  (C) 2010 Lockless Inc.
+  All rights reserved.
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions are met:
+
+   * Redistributions of source code must retain the above copyright notice,
+     this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above copyright notice,
+     this list of conditions and the following disclaimer in the documentation
+     and/or other materials provided with the distribution.
+   * Neither the name of Lockless Inc. nor the names of its contributors may
+     be used to endorse or promote products derived from this software
+     without specific prior written permission.
+
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+  AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+  IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+  ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+  LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+  CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+  SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+  INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+  CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+  POSSIBILITY OF SUCH DAMAGE.
+
+The MIT licence, for .NET and Windows Forms (Copyright (c) .NET Foundation
+and Contributors):
 {linux mac}
 
-Nectar Setup on Linux and Mac also includes:
-
-  innoextract (reads GOG's Windows installer), by Daniel Scharrer and others,
-  under the zlib licence: https://github.com/dscharrer/innoextract
-  Built with Boost (Boost Software License 1.0, https://www.boost.org) and
-  liblzma from XZ Utils (public domain, https://tukaani.org/xz/).
-
-  .NET 8 by Microsoft and the .NET Foundation (MIT licence,
-  https://github.com/dotnet/runtime); Avalonia (MIT,
-  https://github.com/AvaloniaUI/Avalonia); SkiaSharp and HarfBuzzSharp (MIT,
-  https://github.com/mono/SkiaSharp), with Skia (BSD 3-clause) and HarfBuzz
-  (Old MIT); SharpCompress (MIT, https://github.com/adamhathcock/sharpcompress).
-
-  The Inter typeface by Rasmus Andersson, under the SIL Open Font License 1.1
-  (https://github.com/rsms/inter, https://openfontlicense.org).
-
-  The MIT licence of these parts:
+The MIT licence, for .NET (Copyright (c) .NET Foundation and Contributors)
+and the other parts above that name it with their copyright lines:
+{all}
 
   Permission is hereby granted, free of charge, to any person obtaining a copy
   of this software and associated documentation files (the "Software"), to deal

@@ -276,6 +276,7 @@ std::uint32_t rgba_from_floats(const ScriptValue* v) {
 
 struct Collection {
     UnityRef ref;
+    int schema = -1; // its script's (tk2dSpriteCollectionData), to read a mod's copy of it
     std::string name;
     ScriptValue fields;
     std::vector<const ScriptValue*> defs;
@@ -695,6 +696,129 @@ bool assemble(const ScriptValue& def, const Image& atlas, Image* out, float boun
     }
     premultiply(out);
     return true;
+}
+
+// A sprite-space point (game units, y up) to its atlas pixel through the
+// sprite's quads, as assemble reads them; false outside them.
+bool atlas_pixel(const ScriptValue& def, double gx, double gy, int aw, int ah, int* sx, int* sy) {
+    const ScriptValue* pos = def.field("positions");
+    const ScriptValue* uvs = def.field("uvs");
+    if (!pos || !uvs || pos->items.size() != uvs->items.size() || pos->items.size() % 4) return false;
+    for (std::size_t q = 0; q < pos->items.size(); q += 4) {
+        float px[4], py[4], pu[4], pv[4];
+        for (int k = 0; k < 4; ++k) {
+            px[k] = pos->items[q + k].floats[0];
+            py[k] = pos->items[q + k].floats[1];
+            pu[k] = uvs->items[q + k].floats[0];
+            pv[k] = uvs->items[q + k].floats[1];
+        }
+        const float qx0 = *std::min_element(px, px + 4), qx1 = *std::max_element(px, px + 4);
+        const float qy0 = *std::min_element(py, py + 4), qy1 = *std::max_element(py, py + 4);
+        if (gx < qx0 || gx >= qx1 || gy < qy0 || gy >= qy1) continue;
+        auto corner = [&](float cx, float cy) {
+            for (int k = 0; k < 4; ++k) {
+                if (std::fabs(px[k] - cx) < 1e-3f && std::fabs(py[k] - cy) < 1e-3f) return k;
+            }
+            return -1;
+        };
+        const int i0 = corner(qx0, qy0), ix = corner(qx1, qy0), iy = corner(qx0, qy1);
+        if (i0 < 0 || ix < 0 || iy < 0) return false;
+        const double u = pu[i0] + (gx - qx0) * (pu[ix] - pu[i0]) / (qx1 - qx0) + (gy - qy0) * (pu[iy] - pu[i0]) / (qy1 - qy0);
+        const double v = pv[i0] + (gx - qx0) * (pv[ix] - pv[i0]) / (qx1 - qx0) + (gy - qy0) * (pv[iy] - pv[i0]) / (qy1 - qy0);
+        *sx = std::clamp(static_cast<int>(u * aw), 0, aw - 1);
+        *sy = std::clamp(static_cast<int>((1 - v) * ah), 0, ah - 1);
+        return true;
+    }
+    return false;
+}
+
+// Whether two builds' layouts of a sprite are the same (its quads and where
+// they sit in the atlas).
+bool same_layout(const ScriptValue& a, const ScriptValue& b) {
+    for (const char* f : {"positions", "uvs"}) {
+        const ScriptValue* x = a.field(f);
+        const ScriptValue* y = b.field(f);
+        if (!x || !y || x->items.size() != y->items.size()) return false;
+        for (std::size_t i = 0; i < x->items.size(); ++i) {
+            if (x->items[i].floats != y->items[i].floats) return false;
+        }
+    }
+    return true;
+}
+
+// A texture mod made for another build's packing of the same art (Zoiney's
+// mod is a 1.2.0 file; the January 23 build packs Audrey differently: her
+// panties taller, 6 sprites rotated). The output starts as the game's own
+// atlas; each of the game's sprites on it takes the mod's pixels for the
+// same sprite-space points, read through the mod's own layout (matched by
+// name). Points the mod's sprite doesn't cover are left empty, as the mod's
+// build has nothing there (January's taller Audrey panties: a stray red line
+// 1.2.0 cropped away, which her chest would show once the bra is off).
+// Returns the sprites moved.
+// `shift`: per sprite name, where the mod's build has a point of this
+// build's sprite (sprite units, y up): the pieces the builds place apart.
+int repack_mod_atlas(const std::vector<const ScriptValue*>& game_defs, const ScriptValue& mod_defs, int atlas, const Image& mod_img,
+                     Image* out, std::string* report, const std::map<std::string, std::array<float, 2>>& shift) {
+    std::map<std::string, const ScriptValue*> by_name;
+    for (const ScriptValue& d : mod_defs.items) {
+        if (const ScriptValue* n = d.field("name")) by_name[n->s] = &d;
+    }
+    int moved = 0;
+    for (const ScriptValue* def : game_defs) {
+        const ScriptValue* mat = def->field("materialId");
+        const ScriptValue* nm = def->field("name");
+        if ((mat ? mat->i : 0) != atlas || !nm) continue;
+        const auto it = by_name.find(nm->s);
+        if (it == by_name.end()) {
+            if (report) *report += "  " + nm->s + ": not in the mod (this build's own)\n";
+            continue;
+        }
+        const ScriptValue* pos = def->field("positions");
+        if (!pos || pos->items.empty() || pos->items.size() % 4) continue;
+        float x0 = 1e30f, x1 = -1e30f, y0 = 1e30f, y1 = -1e30f;
+        for (const ScriptValue& p : pos->items) {
+            x0 = std::min(x0, p.floats[0]);
+            x1 = std::max(x1, p.floats[0]);
+            y0 = std::min(y0, p.floats[1]);
+            y1 = std::max(y1, p.floats[1]);
+        }
+        const int w = static_cast<int>(std::lround(x1 - x0)), h = static_cast<int>(std::lround(y1 - y0));
+        const auto sh = shift.find(nm->s);
+        const double dx = sh == shift.end() ? 0 : sh->second[0], dy = sh == shift.end() ? 0 : sh->second[1];
+        int inside = 0, copied = 0;
+        for (int row = 0; row < h; ++row) {
+            for (int col = 0; col < w; ++col) {
+                const double gx = x0 + col + 0.5, gy = y1 - row - 0.5;
+                int sx = 0, sy = 0, mx = 0, my = 0;
+                if (!atlas_pixel(*def, gx, gy, out->width, out->height, &sx, &sy)) continue;
+                ++inside;
+                if (!atlas_pixel(*it->second, gx + dx, gy + dy, mod_img.width, mod_img.height, &mx, &my)) {
+                    std::fill(out->at(sx, sy), out->at(sx, sy) + 4, std::uint8_t{0});
+                    continue;
+                }
+                std::copy(mod_img.at(mx, my), mod_img.at(mx, my) + 4, out->at(sx, sy));
+                ++copied;
+            }
+        }
+        if (report && copied < inside) {
+            float mx0 = 1e30f, mx1 = -1e30f, my0 = 1e30f, my1 = -1e30f;
+            if (const ScriptValue* mp = it->second->field("positions")) {
+                for (const ScriptValue& q : mp->items) {
+                    mx0 = std::min(mx0, q.floats[0]);
+                    mx1 = std::max(mx1, q.floats[0]);
+                    my0 = std::min(my0, q.floats[1]);
+                    my1 = std::max(my1, q.floats[1]);
+                }
+            }
+            char line[256];
+            std::snprintf(line, sizeof line,
+                          "  %s: %d of %d px from the mod, the rest left empty (this build's %g,%g .. %g,%g; the mod's %g,%g .. %g,%g, placed %+g,%+g from this one's)\n",
+                          nm->s.c_str(), copied, inside, x0, y0, x1, y1, mx0, my0, mx1, my1, dx, dy);
+            *report += line;
+        }
+        ++moved;
+    }
+    return moved;
 }
 
 // A tk2d sliced sprite at w x h (tk2dSlicedSprite): borders (left, right,
@@ -3184,6 +3308,7 @@ bool convert_scene(const AssetSet& set, const SceneConvertOptions& opt, std::str
         if (!s.error.empty() || s.script != "tk2dSpriteCollectionData") return -1;
         Collection col;
         col.ref = ref;
+        col.schema = s.schema;
         const ScriptValue* name = s.fields.field("spriteCollectionName");
         col.name = name && !name->s.empty() ? name->s : s.header.name;
         if (gray) col.name += "-gray";
@@ -3472,8 +3597,10 @@ bool convert_scene(const AssetSet& set, const SceneConvertOptions& opt, std::str
                 UnityRef tref = !col.atlas_refs.empty()
                                     ? col.atlas_refs[atlas]
                                     : set.resolve(col.ref.file, col.fields.field("textures")->items[atlas].pptr);
-                std::vector<std::uint8_t> bytes;
-                Texture2D t;
+                std::vector<std::uint8_t> bytes, own_bytes;
+                Texture2D t, own;
+                const ScriptValue* mod_defs = nullptr; // the mod's own layout, when it's another build's packing
+                ScriptValue mod_fields;
                 if (!set.read(tref, &bytes)) return fail(error, col.name + ": atlas texture missing");
                 ByteReader r(bytes.data(), bytes.size());
                 if (!read_texture2d(r, &t)) return fail(error, col.name + ": atlas doesn't parse");
@@ -3487,15 +3614,85 @@ bool convert_scene(const AssetSet& set, const SceneConvertOptions& opt, std::str
                         Texture2D mt;
                         ByteReader mr(mod_bytes.data(), mod_bytes.size());
                         if (read_texture2d(mr, &mt) && mt.width == t.width && mt.height == t.height) {
+                            own_bytes = std::move(bytes);
+                            own = t;
                             bytes = std::move(mod_bytes);
                             t = mt;
                             patched_collections.insert(u.first.collection);
                             appendf(&rep, "mod %s: %s from the installed mod\n", opt.mod_name.c_str(), col.name.c_str());
+                            // The mod's copy of the collection (a mod made on
+                            // another build of the game carries that build's
+                            // layout): found by its name in the mod's file
+                            // (object numbering differs between builds) and
+                            // read as the game's own script (its script
+                            // reference is in that build's numbering).
+                            const ScriptValue* own_name = col.fields.field("spriteCollectionName");
+                            const int mfile = opt.mod_set->find_file(set.file(col.ref.file).name());
+                            bool found = false;
+                            if (col.schema >= 0 && own_name && mfile >= 0) {
+                                for (const UnityObject& o : opt.mod_set->file(mfile).objects()) {
+                                    if (o.class_id != 114) continue;
+                                    std::vector<std::uint8_t> cbytes;
+                                    if (!opt.mod_set->file(mfile).read(o, &cbytes)) continue;
+                                    ByteReader cr(cbytes.data(), cbytes.size());
+                                    MonoBehaviourHeader ch;
+                                    ScriptValue fields;
+                                    std::string cerr;
+                                    if (!read_mono_behaviour_header(cr, &ch) || !read_script_fields(cr, col.schema, &fields, &cerr) ||
+                                        !cr.at_end()) {
+                                        continue;
+                                    }
+                                    const ScriptValue* n = fields.field("spriteCollectionName");
+                                    if (!n || n->s != own_name->s || !fields.field("spriteDefinitions")) continue;
+                                    mod_fields = std::move(fields);
+                                    found = true;
+                                    break;
+                                }
+                            }
+                            if (found) {
+                                if (const ScriptValue* md = mod_fields.field("spriteDefinitions")) {
+                                    std::map<std::string, const ScriptValue*> mine;
+                                    for (const ScriptValue* d : col.defs) {
+                                        if (const ScriptValue* n = d->field("name")) mine[n->s] = d;
+                                    }
+                                    for (const ScriptValue& d : md->items) {
+                                        const ScriptValue* n = d.field("name");
+                                        const auto g = n ? mine.find(n->s) : mine.end();
+                                        if (g != mine.end() && !same_layout(*g->second, d)) {
+                                            mod_defs = md;
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
                 Image img(t.width, t.height);
                 if (!decode_texture_rgba8(t, bytes.data(), &img.rgba, error)) return false;
+                if (mod_defs) {
+                    // The mod's art moved to this build's packing.
+                    Image packed(own.width, own.height);
+                    if (!decode_texture_rgba8(own, own_bytes.data(), &packed.rgba, error)) return false;
+                    // The pieces the builds place apart: a point of this
+                    // build's sprite is (dx, dy) further in the mod's
+                    // (the mod made on the other build).
+                    std::map<std::string, std::array<float, 2>> shift;
+                    const int me = game_build() == GameBuild::January23 ? 1 : 0, other = 1 - me;
+                    for (const auto& [key, at] : opt.mod_sprite_places) {
+                        const std::size_t slash = key.find('/');
+                        if (slash == std::string::npos || key.compare(0, slash, col.name) != 0) continue;
+                        // x: world = place.x + x_s; y (down): world = place.y - y_s.
+                        shift[key.substr(slash + 1)] = {at[me * 2] - at[other * 2], at[other * 2 + 1] - at[me * 2 + 1]};
+                    }
+                    std::string partial;
+                    const int moved = repack_mod_atlas(col.defs, *mod_defs, static_cast<int>(atlas), img, &packed, &partial, shift);
+                    img = std::move(packed);
+                    appendf(&rep, "mod %s: %s made for another build's packing: %d sprites moved to this one's\n%s", opt.mod_name.c_str(),
+                            col.name.c_str(), moved, partial.c_str());
+                    std::fprintf(stderr, "texture mod: %s packed for another build of the game: its art moved to this one's layout (%d sprites)\n%s",
+                                 col.name.c_str(), moved, partial.c_str());
+                }
                 if (col.font >= 0) {
                     // fonttint: the whole texture by its brightness, so every
                     // glyph keeps its place in one range.
@@ -3901,11 +4098,11 @@ bool convert_scene(const AssetSet& set, const SceneConvertOptions& opt, std::str
             fs::create_directories(dir, ec);
 
             // A lazy collection (game code loads it, like the gallery's photos)
-            // gets a sheet per sprite, <scene>.<collection>.<sprite>.sht, so
+            // gets a sheet per sprite, <scene>/<folder>/<collection>.<sprite>.sht, so
             // only what's shown is in memory (a girl's photos all at once
             // don't fit beside the title on New 3DS).
             // With a layout group= prefix, a sheet per group instead,
-            // <scene>.<collection>.<group>.sht (a girl's small
+            // <scene>/<folder>/<collection>.<group>.sht (a girl's small
             // photos together, for her profile).
             struct Subset {
                 std::string name;      // "" the whole collection

@@ -1,10 +1,13 @@
+# Shared by both games (hp1, hp2): the platform interface and its backends.
+# The game's CMakeLists sets NECTAR_BACKEND (3ds | headless) and NECTAR_FLAGS
+# (its build-flags target) before adding this folder.
 # The platform interface (headers only) and the one backend this build uses.
 # core/ sees only include/nectar/platform; backends are picked at link time.
 
 add_library(nectar_platform_api INTERFACE)
 target_include_directories(nectar_platform_api INTERFACE include)
 
-if(NECTAR_PLATFORM STREQUAL "3ds")
+if(NECTAR_BACKEND STREQUAL "3ds")
     add_library(nectar_platform STATIC
         backends/3ds/platform_3ds.cpp
         backends/3ds/gfx_3ds.cpp
@@ -16,7 +19,7 @@ if(NECTAR_PLATFORM STREQUAL "3ds")
     ctr_add_shader_library(nectar_shaders backends/3ds/shaders/quad.v.pica)
     dkp_add_embedded_binary_library(nectar_shaders_bin nectar_shaders)
     target_link_libraries(nectar_platform PRIVATE nectar_shaders_bin)
-elseif(NECTAR_PLATFORM STREQUAL "headless")
+elseif(NECTAR_BACKEND STREQUAL "headless")
     add_library(nectar_platform STATIC
         backends/headless/platform_headless.cpp
         backends/headless/gfx_headless.cpp
@@ -28,9 +31,9 @@ elseif(NECTAR_PLATFORM STREQUAL "headless")
         backends/preview/gfx_preview.cpp
         backends/headless/audio_headless.cpp
         backends/common/fs_stdio.cpp)
-    target_link_libraries(nectar_platform_preview PUBLIC nectar_platform_api PRIVATE rg_etc1 nectar_build_flags)
+    target_link_libraries(nectar_platform_preview PUBLIC nectar_platform_api PRIVATE rg_etc1 ${NECTAR_FLAGS})
 else()
-    message(FATAL_ERROR "Unknown NECTAR_PLATFORM: ${NECTAR_PLATFORM}")
+    message(FATAL_ERROR "Unknown NECTAR_BACKEND: ${NECTAR_BACKEND}")
 endif()
 
-target_link_libraries(nectar_platform PUBLIC nectar_platform_api PRIVATE nectar_build_flags)
+target_link_libraries(nectar_platform PUBLIC nectar_platform_api PRIVATE ${NECTAR_FLAGS})

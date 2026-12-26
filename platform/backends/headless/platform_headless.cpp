@@ -82,6 +82,7 @@ State g_state;
 }
 void poll() {}
 const State& state() { return g_state; }
+void set_gyro(bool) {}
 } // namespace nectar::input
 
 namespace nectar::fs {

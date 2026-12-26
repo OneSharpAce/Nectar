@@ -33,8 +33,8 @@ On the PC a click buys an item, upgrades a trait or travels to a girl. On a
 touch screen a stray tap is easy, so Nectar splits looking from doing:
 - **A tap looks.** It shows an item's tooltip, or where a girl will be.
 - **A drag does.** Pick something up and a box slides down from the top of
-  the touch screen saying what will happen: *Give to her*, *Buy for 800*,
-  *Upgrade*, *Toss Item*, *Travel*. Drop it there and it's done; let go
+  the touch screen saying what will happen: *Give to Audrey*, *Buy for
+  800*, *Upgrade for ...*, *Toss Item*, *Travel*. Drop it there and it's done; let go
   anywhere else and it goes back.
 
 <p align="center">
@@ -64,14 +64,17 @@ save file, which Nectar reads and writes. Every place it plays differently
 is listed with its reason in [DEVIATIONS.md](DEVIATIONS.md).
 
 ## Your own copy, one window
-Nectar comes with no game content. Nectar Setup makes the 3DS files from
-the player's own copy of HuniePop on their PC, and puts them where they
-play: the Azahar emulator, an SD card, or a 3DS over Wi-Fi. It's one window,
-top to bottom: find the game, pick where you play, tick the extras, press
-Convert and Install.
+Nectar comes with none of the game's files. Nectar Setup makes the 3DS
+files from the player's own copy of HuniePop on their PC, and puts them
+where they play: the Azahar emulator, an SD card, or a 3DS over Wi-Fi.
+It's one window, top to bottom: find the game, pick where you play, tick
+the extras, press Convert and Install.
 
 <p align="center">
   <img src="media/setup-ready.png" width="300" alt="Nectar Setup, ready to convert">
   <img src="media/setup-working.png" width="300" alt="Nectar Setup converting, with its details shown">
   <img src="media/setup-done.png" width="300" alt="Nectar Setup when it's done">
 </p>
+
+The screenshots of the game on this page show HuniePop's art, © HuniePot,
+running in Nectar; they're here to show what the port looks like.

@@ -79,6 +79,13 @@ const EmitterDef* EffectTable::emitter(const char* name) const {
     return it == emitters_.end() ? nullptr : &it->second;
 }
 
+const char* EffectTable::emitter_name(int id) const {
+    for (const auto& [name, def] : emitters_) {
+        if (def.id == id) return name.c_str();
+    }
+    return nullptr;
+}
+
 const std::vector<std::string>* EffectTable::group(const char* name) const {
     const auto it = groups_.find(name);
     return it == groups_.end() ? nullptr : &it->second;

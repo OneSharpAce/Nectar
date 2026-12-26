@@ -1,7 +1,8 @@
 #pragma once
-// A texture mod installed in the game folder: Nectar ships none of a mod's
-// art. The player installs the mod over HuniePop_Data/resources.assets and,
-// to keep the game's own art too, saves the original as resources.assets.bak. The converter tells them apart
+// A texture mod: Nectar ships none of a mod's art. Nectar Setup downloads
+// the mod and passes its resources.assets with --mod-assets (the game's own
+// stays untouched); or the player installed it over
+// HuniePop_Data/resources.assets, keeping the original as resources.assets.bak. The converter tells them apart
 // by checksums of the 12 girl atlases (converter/data/girl_atlases.txt:
 // numbers, not art), so it can say which mod it found and convert both.
 
@@ -29,8 +30,15 @@ struct AtlasTable {
         std::string author; // credited only when the mod is found
         std::map<std::string, std::uint32_t> crcs; // girl -> its atlas's CRC-32
     };
+    // A piece placed differently by the game's builds (sprite-place): its
+    // art's x, y in each build (GameBuild order: 1.2.0, January 23).
+    struct SpritePlace {
+        std::string collection, sprite;
+        float x[2] = {}, y[2] = {};
+    };
     std::vector<Atlas> atlases;
     std::vector<Mod> mods;
+    std::vector<SpritePlace> places;
 };
 bool parse_atlas_table(const std::string& text, AtlasTable* out, std::string* error);
 
@@ -48,6 +56,7 @@ struct ModFound {
     std::string id, name, author;     // the mod (id "texture_mod" if not a known one)
     std::vector<std::string> changed; // girls whose atlas it changes
     std::vector<std::string> notes;   // for the report
+    std::vector<AtlasTable::SpritePlace> places; // the table's sprite-place lines (for a mod made on the other build)
 };
 // `installed`: the game folder as it is. `backup`: the same with
 // resources.assets.bak in place of resources.assets, or nullptr if there's

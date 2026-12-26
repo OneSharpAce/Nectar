@@ -1161,6 +1161,9 @@ int cmd_convert(const AssetSet& set, const std::string& command, int argc, char*
                 SceneConvertOptions mod = collection == kLayoutGirl ? opt : girl;
                 mod.mod_name = name;
                 mod.mod_set = &installed;
+                for (const AtlasTable::SpritePlace& sp : found.places) {
+                    mod.mod_sprite_places[sp.collection + "/" + sp.sprite] = {sp.x[0], sp.y[0], sp.x[1], sp.y[1]};
+                }
                 if (collection == kLayoutGirl) mod.only_collection = collection;
                 // The game's own bra and panties too, as <sprite>@game: the
                 // bonus round shows them over the mod's art and takes them off

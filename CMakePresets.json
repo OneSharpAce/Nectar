@@ -18,7 +18,7 @@
     },
     {
       "name": "3ds-ship",
-      "displayName": "3DS ship (players: no cheats, hidden menus, debug hooks or title return)",
+      "displayName": "3DS ship (the players' build)",
       "inherits": "3ds-release",
       "binaryDir": "${sourceDir}/build/3ds-ship",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "NECTAR_SHIP": "ON" }

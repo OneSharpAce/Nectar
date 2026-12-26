@@ -2,8 +2,8 @@
 // content root. Graphics are in gfx_3ds.cpp.
 //
 // Logging goes to 3dslink's terminal (when started by it), the emulator's
-// debug log, and nectar-log.txt in the content root (the previous run's kept
-// as nectar-log-old.txt). The file is written by a low-priority thread, so
+// debug log, and <app>-log.txt in the content root (the previous run's kept
+// as <app>-log-old.txt; Options::app: nectar, nectar2). The file is written by a low-priority thread, so
 // SD card writes happen while the main thread waits for vsync or the GPU,
 // and its space is set aside up front (growing a file during play can
 // freeze the game for seconds at a time).
@@ -137,12 +137,16 @@ std::uint64_t ms_since(std::uint64_t* t) {
     return ms;
 }
 
+// The game's name (Options::app) and its folder on the SD card.
+char g_app[32] = "nectar";
+char g_root[64] = "sdmc:/3ds/nectar/";
+
 void open_log_file() {
     std::uint64_t t = svcGetSystemTick() / CPU_TICKS_PER_USEC;
     char path[256], old[256], spare[256];
-    std::snprintf(path, sizeof path, "%snectar-log.txt", fs::root());
-    std::snprintf(old, sizeof old, "%snectar-log-old.txt", fs::root());
-    std::snprintf(spare, sizeof spare, "%snectar-log-spare.txt", fs::root());
+    std::snprintf(path, sizeof path, "%s%s-log.txt", fs::root(), g_app);
+    std::snprintf(old, sizeof old, "%s%s-log-old.txt", fs::root(), g_app);
+    std::snprintf(spare, sizeof spare, "%s%s-log-spare.txt", fs::root(), g_app);
     // The old log becomes this run's (its space kept), the last run's the old.
     std::remove(spare);
     const bool recycled = std::rename(old, spare) == 0;
@@ -233,7 +237,11 @@ void queue_log_line(const char* line, int n) {
 
 void log_startup_done() { g_log_sync = false; }
 
-bool init(const Options&) {
+bool init(const Options& options) {
+    if (options.app && options.app[0]) {
+        std::snprintf(g_app, sizeof g_app, "%s", options.app);
+        std::snprintf(g_root, sizeof g_root, "sdmc:/3ds/%s/", g_app);
+    }
     g_start_us = svcGetSystemTick() / CPU_TICKS_PER_USEC;
     start_3dslink();
     g_open_ms[0] = static_cast<int>((svcGetSystemTick() / CPU_TICKS_PER_USEC - g_start_us) / 1000);
@@ -317,6 +325,7 @@ void set_message_led(int state, const unsigned char rgb[3]) {
 }
 
 void shutdown() {
+    input::set_gyro(false);
     if (g_mcu_ready) {
         static const unsigned char kOff[3] = {0, 0, 0};
         set_message_led(0, kOff);
@@ -383,6 +392,11 @@ void log(const char* fmt, ...) {
 namespace nectar::input {
 namespace {
 State g_state;
+bool g_gyro = false;
+float g_gyro_per_dps = 14.375f; // raw units a degree a second (HID's own figure, read when it's turned on)
+// The turn's sign: + the console turning to the left (seen from above).
+constexpr float kTurnSign = 1.0f;
+float g_up[3] = {0, 1, 0};      // the accelerometer, smoothed: which way is up, in the console's axes
 
 std::uint32_t map_keys(u32 k) {
     std::uint32_t b = 0;
@@ -422,12 +436,57 @@ void poll() {
     hidCircleRead(&cp);
     g_state.stick_x = cp.dx / 156.0f;
     g_state.stick_y = cp.dy / 156.0f;
+
+    g_state.turn_dps = 0;
+    if (g_gyro) {
+        // The turn about the real vertical, however the console is held:
+        // the gyro's rates along the accelerometer's up. The console's axes
+        // (HID's): x along the screens' width, y out of the lower screen, z
+        // along its height; angularRate keeps them as x, z, y (its names,
+        // roll / yaw / pitch, aren't the axes'). Held flat this is the
+        // rate about y alone; held up in front of you, mostly about z, so
+        // a turn of the wrists pans and a steering-wheel twist barely does.
+        angularRate r;
+        hidGyroRead(&r);
+        accelVector a;
+        hidAccelRead(&a);
+        const float rate[3] = {static_cast<float>(r.x), static_cast<float>(r.z), static_cast<float>(r.y)};
+        const float accel[3] = {static_cast<float>(a.x), static_cast<float>(a.y), static_cast<float>(a.z)};
+        for (int i = 0; i < 3; ++i) g_up[i] += (accel[i] - g_up[i]) * 0.1f; // (a hand's shake smoothed out, ~0.15 s)
+        const float len = std::sqrt(g_up[0] * g_up[0] + g_up[1] * g_up[1] + g_up[2] * g_up[2]);
+        float turn = rate[1];
+        if (len > 1.0f) {
+            // Up, not down, whichever the accelerometer reports: the lower
+            // screen faces up while playing.
+            const float s = (g_up[1] < 0 ? -1.0f : 1.0f) / len;
+            turn = (rate[0] * g_up[0] + rate[1] * g_up[1] + rate[2] * g_up[2]) * s;
+        }
+        g_state.turn_dps = kTurnSign * turn / g_gyro_per_dps;
+    }
 }
 
 const State& state() { return g_state; }
 
+void set_gyro(bool on) {
+    if (on == g_gyro) return;
+    if (on) {
+        if (R_FAILED(HIDUSER_EnableGyroscope())) return;
+        HIDUSER_EnableAccelerometer(); // (which way is up)
+        g_up[0] = 0, g_up[1] = 1, g_up[2] = 0;
+        float per_dps = 0;
+        if (R_SUCCEEDED(HIDUSER_GetGyroscopeRawToDpsCoefficient(&per_dps)) && per_dps > 0) g_gyro_per_dps = per_dps;
+        platform::log("input: gyroscope on (%.3f raw a degree a second)", g_gyro_per_dps);
+    } else {
+        HIDUSER_DisableGyroscope();
+        HIDUSER_DisableAccelerometer();
+        g_state.turn_dps = 0;
+        platform::log("input: gyroscope off");
+    }
+    g_gyro = on;
+}
+
 } // namespace nectar::input
 
 namespace nectar::fs {
-const char* root() { return "sdmc:/3ds/nectar/"; }
+const char* root() { return platform::g_root; }
 } // namespace nectar::fs

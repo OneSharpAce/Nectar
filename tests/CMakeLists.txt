@@ -13,9 +13,9 @@ target_link_libraries(nectar_tests PRIVATE nectar_core nectar_platform nectar_co
 
 # The headless content root (fs.h): an empty sdroot/ next to the tests.
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/sdroot)
-add_test(NAME unit COMMAND nectar_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+add_test(NAME hp1_unit COMMAND nectar_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
 # Smoke test: the headless app starts, runs 120 frames and exits cleanly.
-add_test(NAME smoke_headless COMMAND nectar --frames 120)
-set_tests_properties(smoke_headless PROPERTIES PASS_REGULAR_EXPRESSION "Ran 120 frames")
+add_test(NAME hp1_smoke_headless COMMAND nectar --frames 120)
+set_tests_properties(hp1_smoke_headless PROPERTIES PASS_REGULAR_EXPRESSION "Ran 120 frames")
 nectar_copy_runtime(nectar_tests)

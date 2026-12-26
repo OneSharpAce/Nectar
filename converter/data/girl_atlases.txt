@@ -16,6 +16,13 @@ atlas audrey resources.assets:92 crc32=764db939 crc32=66d54aaf # (the second: th
 atlas jessie resources.assets:98 crc32=bbeb8152
 atlas kyanna resources.assets:99 crc32=741c2a1c
 
+# Where each build places a girl's piece whose sprite differs in size
+# between builds (piece art x, y; game units, y down): 1.2.0's, then the
+# January 23 build's. A mod made on one build moves its art onto the other's
+# sprites by the difference (Zoiney's mod is a 1.2.0 file: January's Audrey
+# panties sprite is 376 tall, 211 more at its top, where 1.2.0's is 165).
+sprite-place GirlAudreySpriteCollection panties 821,641 821,430
+
 # Nude During Sex (Enhanced Art), by Zoiney: changes all 12 (bra, panties and
 # small body touch-ups, seen in the bonus round).
 mod nude_during_sex_ea "Nude During Sex (Enhanced Art)" "Zoiney"

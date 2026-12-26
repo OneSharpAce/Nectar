@@ -122,7 +122,21 @@ bool write_file(const char* path, const void* data, std::uint32_t size) {
         std::remove(temp);
         return false;
     }
-    std::remove(full); // rename doesn't replace on every platform
+    // rename doesn't replace on every platform (the SD card's, Windows'). A
+    // power cut between the two leaves only the temporary file, complete:
+    // finish_write puts it in place.
+    std::remove(full);
+    return std::rename(temp, full) == 0;
+}
+
+bool finish_write(const char* path) {
+    char full[512], temp[520];
+    if (!full_path(path, full, sizeof full)) return false;
+    std::snprintf(temp, sizeof temp, "%s.tmp", full);
+    struct stat st;
+    if (stat(full, &st) == 0 || stat(temp, &st) != 0) return false; // (the file's there, or no write was stopped)
+    // Only a temporary file: write_file had finished writing it (it deletes
+    // the old file only after the new one is closed).
     return std::rename(temp, full) == 0;
 }
 

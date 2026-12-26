@@ -23,6 +23,7 @@ constexpr const char* kPatch = "huniepop_uncensored_patch.game";
 constexpr std::uint32_t kMaxFile = 4u << 20; // a save is ~40 KB
 
 bool read_all(const char* path, std::vector<std::uint8_t>* out) {
+    if (fs::finish_write(path)) nectar::platform::log("save: %s put in place from its .tmp (a write a power cut stopped)", path);
     std::uint32_t size = 0;
     if (!fs::file_size(path, &size) || size == 0 || size > kMaxFile) return false;
     out->resize(size);

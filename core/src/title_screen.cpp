@@ -267,7 +267,10 @@ void TitleScreen::setup_credits() {
             if (is_mod && has_mod) { // the mod the converter found, as mod.txt names it
                 const bool heading = std::strchr(name, 'H') != nullptr && std::strchr(name, 'N') == nullptr;
                 if (heading && mod.name[0]) s.set_text(i, mod.name);
-                if (!heading && mod.author[0]) s.set_text(i, mod.author);
+                if (!heading) {
+                    if (mod.author[0]) s.set_text(i, mod.author);
+                    else shown = false; // (a mod Nectar doesn't know: no author, not the layout's Zoiney)
+                }
             }
             s.set_hidden(i, !shown);
         }

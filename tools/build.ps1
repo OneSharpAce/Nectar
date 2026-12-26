@@ -6,7 +6,7 @@
   ./tools/build.ps1 test           # host build + unit tests + headless smoke test
   ./tools/build.ps1 3ds            # 3DS debug build -> build/3ds-debug/app/nectar.3dsx
   ./tools/build.ps1 3ds -Release   # 3DS release build
-  ./tools/build.ps1 3ds -Ship      # ...for players: no cheats, hidden menus, debug hooks or title return
+  ./tools/build.ps1 3ds -Ship      # the players' build (release's code today; the cheats stay behind the code)
   ./tools/build.ps1 run            # 3DS build, then open in Azahar
   ./tools/build.ps1 link           # 3DS build, then send to the console with 3dslink
 

@@ -15,6 +15,9 @@ struct Info {
 };
 
 struct Options {
+    // The game's name for its files: on the 3DS its folder, sdmc:/3ds/<app>/,
+    // and its log, <app>-log.txt ("nectar" HuniePop, "nectar2" HuniePop 2).
+    const char* app = "nectar";
     std::uint32_t max_frames = 0; // headless: stop after this many frames (0 = run until quit)
     // PC backends only (headless, preview): the folder holding content/ and
     // layouts/ (null: $NECTAR_SDROOT or sdroot/), and the console to stand in for.
@@ -53,7 +56,7 @@ bool fast_cpu();
 void set_message_led(int state, const unsigned char rgb[3]);
 
 // printf-style log line: stdout (3dslink when connected), the emulator's
-// debug log and, on the 3DS, nectar-log.txt.
+// debug log and, on the 3DS, <app>-log.txt (Options::app).
 void log(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
 
 } // namespace nectar::platform

@@ -475,7 +475,7 @@ bool parse_layout(const char* text, std::size_t size, LayoutSink* sink, LayoutEr
             if (is_sprite) sink->sprite(added);
             else sink->node(node);
         } else {
-            return fail(error, line, "expected 'view', 'node', 'sprite', 'text', 'swap' or 'fill'");
+            return fail(error, line, "expected 'view', 'node', 'sprite', 'text', 'swap', 'fill' or 'fonttint'");
         }
     }
     return true;

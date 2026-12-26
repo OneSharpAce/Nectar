@@ -347,6 +347,39 @@ TEST(puzzle_cheats_hold_the_resources) {
     CHECK_EQ(g.passion(), g.max_passion());
 }
 
+TEST(puzzle_bonus_drain_cheat_slows_and_stops_the_drain) {
+    // Bonus Round Cheats: the bar drains by itself as the PC's (a point every
+    // 0.05 s on Normal), half as fast, or not at all. One match, then the
+    // frames until the bar is empty (-1: it never is).
+    auto empty_after = [](float speed) {
+        PuzzleSetup s = setup();
+        s.bonus_round = true;
+        s.goal = 5000;
+        s.bonus_drain_speed = speed;
+        UnityRandom random(7);
+        PuzzleGame g(s, &random);
+        g.begin();
+        std::vector<int> b = pattern();
+        const int row0[8] = {T, T, R, T, R, T, R, T};
+        for (int c = 0; c < 8; ++c) b[static_cast<std::size_t>(c)] = row0[c];
+        g.set_board(b);
+        drag(g, 0, 2, 260, -41);
+        settle(g);
+        const int before = g.affection();
+        for (int i = 1; i <= 3000; ++i) {
+            g.update(1.0f / 60.0f);
+            if (g.affection() == 0) return std::make_pair(before, i);
+        }
+        return std::make_pair(before, -1);
+    };
+    const auto normal = empty_after(1), half = empty_after(0.5f), none = empty_after(0);
+    CHECK(normal.first > 0); // (the match filled some of it)
+    CHECK(normal.second > 0);
+    // Half Drain: twice as long, give or take a frame per point.
+    CHECK(half.second >= 2 * normal.second - normal.first && half.second <= 2 * normal.second + normal.first);
+    CHECK_EQ(none.second, -1);
+}
+
 TEST(puzzle_cheats_turned_on_mid_date) {
     // Turned on after the start (the HunieBee's Settings mid-date): the
     // meters fill at once and the moves hold from then; off, they go on.

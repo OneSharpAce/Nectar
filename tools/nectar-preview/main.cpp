@@ -29,6 +29,8 @@
 //         date's grid art, a place's background).
 // --eye shift: the top screen drawn for one eye of the 3D slider (scene
 //         depth=; +slider the left eye, -slider the right).
+// --mod id: the girls' art from that texture mod's sheets (+<id>), as the game
+//         loads it with Mods On (e.g. nude_during_sex_ea).
 // --girl-look hairstyle,outfit[,flags]: the girls' look (b bonus round, u its
 //         underwear off, n nude, d Kyu's disguise, x both extras).
 // --layers-out prefix: the main girl's picture and each piece's coverage as
@@ -120,6 +122,7 @@ int main(int argc, char** argv) {
     float eye = 0;                    // --eye
     std::string layers_out;               // --layers-out prefix (tools/girl-depth)
     std::string girl_look;                // --girl-look hairstyle,outfit[,flags]
+    std::string girl_mod;                 // --mod id: the girls' art from the mod's sheets
     bool hud_ceiling = false;             // --hud-ceiling
     bool girl_3d = false;                 // --girl-3d: the girls in 3D as one picture each (the game's code)
     std::string bubble; // x0,y0,x1,y1,ax,ay: the item bubble, laid out by the game's own code
@@ -177,6 +180,7 @@ int main(int argc, char** argv) {
         else if (k == "--scroll") scroll = std::strtof(v.c_str(), nullptr);
         else if (k == "--photo") photo = v;
         else if (k == "--girl") girl_name = v;         // her, in her met look (Stage/Girl)
+        else if (k == "--mod") girl_mod = v;           // the texture mod's art for the girls (a mods id, e.g. nude_during_sex_ea; Scene::set_mod, as the game's Mods On)
         else if (k == "--alt-girl") alt_girl_name = v; // the alt girl, mirrored at the left (Stage/AltGirl; two-girl scenes)
         else if (k == "--finder") finder = v;
         else if (k == "--profile") profile = v;
@@ -502,7 +506,10 @@ int main(int argc, char** argv) {
         nectar::core::Girl& g = alt ? alt_girl : main_girl;
         char gerr[160] = "";
         const int body = s.find((std::string(prefix) + "GirlBodyArt").c_str());
-        if (body < 0 || !s.load_chosen(body, def->collection.c_str(), gerr, sizeof gerr) || !g.bind(&s, def, gerr, sizeof gerr, prefix)) {
+        nectar::core::Scene::set_mod(girl_mod.c_str()); // (as LocationScreen: for her sheet's load only)
+        const bool loaded = body >= 0 && s.load_chosen(body, def->collection.c_str(), gerr, sizeof gerr);
+        nectar::core::Scene::set_mod("");
+        if (!loaded || !g.bind(&s, def, gerr, sizeof gerr, prefix)) {
             std::fprintf(stderr, "%s: %s\n", flag, body < 0 ? "no girl art in this scene (convert again)" : gerr);
             return false;
         }

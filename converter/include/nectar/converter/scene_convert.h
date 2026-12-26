@@ -4,7 +4,9 @@
 
 #include "nectar/converter/unity_assets.h"
 
+#include <array>
 #include <cstdint>
+#include <map>
 #include <string>
 
 namespace nectar::converter {
@@ -94,6 +96,10 @@ struct SceneConvertOptions {
     // <scene>.<collection>+<mod_name>.sht; no scene file.
     std::string mod_name;
     const AssetSet* mod_set = nullptr;
+    // Pieces the game's builds place differently ("<collection>/<sprite>" ->
+    // x, y in 1.2.0, then x, y in the January 23 build; girl_atlases.txt's
+    // sprite-place): a mod made on the other build has its art there.
+    std::map<std::string, std::array<float, 4>> mod_sprite_places;
     // A collection pass: only this collection's sheets are
     // written, no scene file. The caller puts it in the layout in place of
     // the collection the scene was converted with (every girl in Audrey's

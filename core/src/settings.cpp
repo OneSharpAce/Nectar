@@ -31,6 +31,7 @@ Settings load_settings() {
     out.wide_top = platform::info().has_wide_top;
     char text[1024];
     std::uint32_t size = 0;
+    fs::finish_write("settings.txt"); // (a write a power cut stopped)
     if (!fs::read_file("settings.txt", text, sizeof text - 1, &size)) return out;
     text[size] = 0;
     for (char* line = std::strtok(text, "\r\n"); line; line = std::strtok(nullptr, "\r\n")) {
@@ -58,9 +59,14 @@ Settings load_settings() {
                 if (std::strcmp(value, kLedColors[c].key) == 0) out.led_color = c;
             }
         } else if (std::strcmp(key, "motion") == 0) {
-            out.motion = std::strcmp(value, "off") == 0          ? Motion::Off
-                         : std::strcmp(value, "background") == 0 ? Motion::Background
-                                                                 : Motion::Both;
+            // (Before 2026-12-25: background, both; both are Auto now.)
+            out.motion = std::strcmp(value, "off") == 0    ? Motion::Off
+                         : std::strcmp(value, "gyro") == 0 ? Motion::Gyro
+                                                           : Motion::Auto;
+        } else if (std::strcmp(key, "bonus_drain") == 0) {
+            out.bonus_drain = std::strcmp(value, "half") == 0   ? BonusDrain::Half
+                              : std::strcmp(value, "none") == 0 ? BonusDrain::None
+                                                                : BonusDrain::Normal;
         } else if (std::strcmp(key, "music") == 0) {
             volume(&out.music_volume);
         } else if (std::strcmp(key, "sound") == 0) {
@@ -76,6 +82,9 @@ Settings load_settings() {
             // The old Instant Topless bit: Sex Start.
             if (out.cheats & (1u << 5)) out.nude = NudeCheat::SexStart;
             out.cheats &= ~(1u << 5);
+            // (A test build's No Drain switch, 2026-12-25: No Drain.)
+            if (out.cheats & (1u << 8)) out.bonus_drain = BonusDrain::None;
+            out.cheats &= ~(1u << 8);
         } else if (std::strcmp(key, "mod") == 0) {
             // on / off (older files: a mod's folder name, on, or "off").
             out.mod = std::strcmp(value, "off") == 0 ? ModChoice::Off : ModChoice::On;
@@ -106,13 +115,14 @@ bool save_settings(const Settings& s) {
         "music=%d\nsound=%d\nvoice_volume=%d\nvoice=%s\nparticles=%s\n"
         "# hidden menus: always or code; mod: on or off; cheats: bits, hex\n"
         "hidden_menus=%s\nmod=%s\ncheats=%x\n"
-        "# nude cheats: normal, sex_start or always\n"
-        "nude=%s\n",
+        "# nude cheats: normal, sex_start or always; bonus round drain: normal, half or none\n"
+        "nude=%s\nbonus_drain=%s\n",
         s.wide_top ? "800" : "400", s.girl_full_hair ? "full_hair" : "default", s.layers_3d ? "layers" : "curved", s.gift_column_left ? "left" : "right", s.message_led ? "on" : "off",
-        kLedColors[s.led_color >= 0 && s.led_color < kLedColorCount ? s.led_color : 0].key, s.motion == Motion::Off ? "off" : s.motion == Motion::Background ? "background" : "both", s.music_volume, s.sound_volume, s.voice_volume,
+        kLedColors[s.led_color >= 0 && s.led_color < kLedColorCount ? s.led_color : 0].key, s.motion == Motion::Off ? "off" : s.motion == Motion::Gyro ? "gyro" : "auto", s.music_volume, s.sound_volume, s.voice_volume,
         s.voice == VoiceMode::Boops ? "boops" : "full", kParticles[static_cast<int>(s.particles)],
         s.hidden_menus_always ? "always" : "code", s.mod == ModChoice::On ? "on" : "off", s.cheats,
-        kNude[static_cast<int>(s.nude)]);
+        kNude[static_cast<int>(s.nude)],
+        s.bonus_drain == BonusDrain::Half ? "half" : s.bonus_drain == BonusDrain::None ? "none" : "normal");
     return n > 0 && fs::write_file("settings.txt", text, static_cast<std::uint32_t>(n));
 }
 

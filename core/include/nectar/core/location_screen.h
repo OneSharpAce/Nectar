@@ -563,7 +563,11 @@ private:
     // done (the PC raises and drops her panel on that rule).
     bool stats_up_ = true;
     float met_rise_t_ = -1; // her panel rising as a scene meets her (SET_MET_STATUS: 0.5 s out sine), -1 idle
+    bool bonus_mod_undress_ = false; // this date's bonus round: the mod's art under her underwear (30% / 60%)
     float pan_t_ = 0;       // the background's drift (Nectar's own change: on its own here; the PC pans it with the mouse)
+    float gyro_turn_ = 0;   // Motion Gyro: degrees turned to the left, easing back to 0
+    float gyro_pan_ = 0;    // ...and the pan, -1..1 (the PC's localX / 30), stepped as the PC's
+    float gyro_step_t_ = 0; // seconds since its last step
     // The phone's notices: one at a time, queued while the place isn't
     // settled or a date runs (the PC: not SIM); one of the same type replaces
     // the one up, as the PC's does. Above the HunieBee tab (Nectar's own).

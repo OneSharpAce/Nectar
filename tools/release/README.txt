@@ -8,7 +8,7 @@ NECTAR - HuniePop on the 3DS
 
 A fan port of HuniePop for the 3DS and 2DS family. Nothing from the game comes
 with Nectar: the setup makes the 3DS files from your own copy, on your computer.
-Not affiliated with HuniePot.
+Unofficial: not affiliated with or endorsed by HuniePot or Nintendo.
 
 
 WHAT YOU NEED
@@ -36,7 +36,7 @@ SETTING UP
 {windows}
 1. Unzip Nectar-Windows.zip into a folder (don't run it from inside the zip).
    Not in OneDrive (often the Desktop and Documents): the setup makes about
-   1.5 GB of files there. If it's in OneDrive, or somewhere Windows won't
+   800 MB of files there. If it's in OneDrive, or somewhere Windows won't
    let it save, the setup says so and can move itself to your user folder.
 
 2. Double-click "Nectar Setup.exe" and go down the window:
@@ -45,7 +45,7 @@ SETTING UP
                      "Find HuniePop.exe" and pick it in your game's folder.
 {linux}
 1. Extract Nectar-Linux.tar.gz into a folder (your file manager's Extract
-   Here, or tar -xzf Nectar-Linux.tar.gz). The setup makes about 1.5 GB of
+   Here, or tar -xzf Nectar-Linux.tar.gz). The setup makes about 800 MB of
    files there.
 
 2. Run "Nectar Setup" in the Nectar folder (double-click it; if your file
@@ -91,13 +91,17 @@ SETTING UP
         3DS (Wi-Fi, ftpd)  Open ftpd on your 3DS and type the address it
                            shows at the top (like 192.168.1.20:5000).
 
+      For Azahar, "Also install Nectar.cia" adds Nectar to Azahar's game
+      list (the setup asks you to close Azahar first).
+
       A green check means it's ready. A red X means it isn't: rest the
       mouse on the note to see what to do.
 
    3  Extras         Tick what you want:
-        - Copy my PC save (it replaces the save Nectar has there; a save
-          already there is kept as a .bak copy first).
-        - The 10th anniversary art (downloaded).
+        - Copy my PC save to the 3DS (it replaces the save Nectar has
+          there; a save already there is kept as a .bak copy first).
+        - The 10th anniversary art (HuniePot's, by Ninamo and Kopianget;
+          downloaded).
         - The "Nude During Sex (Enhanced Art)" mod by Zoiney (only if your
           game doesn't have it already). Press "Download from mega.nz" and
           download it in your browser: the setup finds it in your Downloads
@@ -107,8 +111,9 @@ SETTING UP
 3. Press "Convert and Install". It makes the files from your game, then
    puts them where you play. The first time takes several minutes. When
    the line at the bottom turns green, it's done and tells you what's next:
-     Azahar   start Nectar in Azahar (in its game list, or File > Load
-              File... > sdmc/3ds/nectar/nectar.3dsx).
+     Azahar   start Nectar in Azahar (File > Load File... >
+              sdmc/3ds/nectar/nectar.3dsx, or Nectar in its game list if
+              the CIA was installed).
 {windows}
      SD card  eject the card (Eject in File Explorer), put it in your 3DS
               and start Nectar from the Homebrew Launcher.
@@ -143,7 +148,12 @@ installer, the places it found,
 {all}
 the save backups it makes, and its logs. So a new Nectar download converts
 quickly and nothing is downloaded twice. Advanced > "Delete the cache when
+{windows}
 done" deletes the cache, art and mod (about 700 MB) after each install, for
+{linux mac}
+done" deletes the cache, art and mod, and the game unpacked from an
+installer (about 700 MB, 1.6 GB with the game), after each install, for
+{all}
 when you'd rather have the space (converting again then takes about 15
 minutes longer). Done with Nectar for good? Delete that folder too.
 
@@ -225,4 +235,13 @@ For setup problems, send setup.log (Logs > View latest log in the setup
 shows it; Logs > Open log folder opens the folder it's in), and any other
 log it names from that folder.
 
-Credits are in the game (Credits on the save menu). HuniePop is by HunieDev.
+Credits are in the game (Credits on the save menu); third-party notices are
+in THIRD-PARTY.txt.
+
+HuniePop is (c) 2015 HuniePot. Its art, characters, music, voices and text
+are HuniePot's: Nectar shows them from your own copy and doesn't come with
+any of them. The 10th anniversary art is HuniePot's too, and the "Nude
+During Sex (Enhanced Art)" mod is Zoiney's. Nectar doesn't come with either:
+the setup downloads the art if you tick it, and you download the mod
+yourself. Nintendo 3DS is a trademark of Nintendo. Nectar's own code is
+under the MIT License (Copyright (c) 2026 OneSharpAce).

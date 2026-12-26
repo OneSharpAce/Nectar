@@ -94,18 +94,8 @@ foreach ($f in @($ConvertExe, $App, $Elf, $SetupExe)) { if (-not (Test-Path $f))
 if (Test-Path $Work) { Remove-Item -Recurse -Force $Work }
 New-Item -ItemType Directory -Force $Stage | Out-Null
 
-# ---- The CIA: the icon, the banner art and a chime, makerom ------------------------
-# NECTAR_BANNERTOOL and NECTAR_MAKEROM name the two .exe files, or they're found on PATH.
-$bannertool = Find-Tool 'NECTAR_BANNERTOOL' @((Get-Command bannertool -ErrorAction SilentlyContinue).Source)
-$makerom = Find-Tool 'NECTAR_MAKEROM' @((Get-Command makerom -ErrorAction SilentlyContinue).Source, 'C:\devkitPro\tools\bin\makerom.exe')
-Invoke-Checked 'python' @((Join-Path $Src 'make-banner.py'), (Join-Path $Root 'art\banner 1.png'), $Work)
-Invoke-Checked $bannertool @('makebanner', '-i', (Join-Path $Work 'banner.png'), '-a', (Join-Path $Work 'banner.wav'),
-    '-o', (Join-Path $Work 'banner.bnr'))
-Invoke-Checked $bannertool @('makesmdh', '-s', 'Nectar', '-l', 'HuniePop on the 3DS', '-p', 'Nectar',
-    '-i', (Join-Path $Root 'app\icon.png'), '-o', (Join-Path $Work 'icon.icn'))
-Invoke-Checked $makerom @('-f', 'cia', '-o', (Join-Path $Stage 'Nectar.cia'), '-elf', $Elf,
-    '-rsf', (Join-Path $Root 'app\nectar-cia.rsf'), '-icon', (Join-Path $Work 'icon.icn'),
-    '-banner', (Join-Path $Work 'banner.bnr'), '-target', 't', '-exefslogo')
+# ---- The CIA: the icon, the banner art and a chime, makerom (tools/make-cia.ps1) ----
+& (Join-Path $PSScriptRoot 'make-cia.ps1') $Elf (Join-Path $Stage 'Nectar.cia') -Work $Work
 
 # ---- The folder -------------------------------------------------------------------------
 # Text files with Windows line endings (Notepad).
@@ -150,10 +140,16 @@ New-Item -ItemType Directory -Force (Join-Path $nectar 'saves') | Out-Null
 # path) lists a bogus untracked "C:/" and stamps a clean tree dirty.
 $git = 'git'
 foreach ($g in @('C:\Program Files\Git\cmd\git.exe', 'C:\Program Files (x86)\Git\cmd\git.exe')) { if (Test-Path $g) { $git = $g; break } }
-$isRepo = Test-Path (Join-Path $Root '.git')
+# A git checkout: the combined Nectar repo (this folder is its hp1/, the code
+# both games share in ../shared) or GitHub's copy (all in this folder).
+$isRepo = (& $git -C $Root rev-parse --is-inside-work-tree 2>$null) -eq 'true'
+$Shared = Join-Path (Split-Path -Parent $Root) 'shared'
+$hasShared = $isRepo -and (Test-Path (Join-Path $Shared 'platform\CMakeLists.txt'))
 if ($isRepo) {
     $commit = (& $git -C $Root rev-parse --short HEAD).Trim()
-    $dirty = if (& $git -C $Root status --porcelain) { ' (with uncommitted changes)' } else { '' }
+    # Uncommitted changes in what this build is made of (not hp2's).
+    $mine = @('--', '.') + $(if ($hasShared) { @('../shared') } else { @() })
+    $dirty = if (& $git -C $Root status --porcelain @mine) { ' (with uncommitted changes)' } else { '' }
 } else {
     # Built from nectar-src.zip: its version.txt names the commit.
     $from = Join-Path $Root 'version.txt'
@@ -200,10 +196,22 @@ if ($isRepo) {
     if (Test-Path $SrcZip) { Remove-Item -Force $SrcZip }
     $srcPaths = @('README.md', 'LICENSE', 'THIRD-PARTY.md', 'CMakeLists.txt', 'CMakePresets.json', '.gitattributes',
         'app', 'core', 'formats', 'platform', 'save', 'converter', 'tests', 'third_party', 'layouts',
-        'tools/build.ps1', 'tools/make-release.ps1', 'tools/release', 'tools/setup',
+        'tools/build.ps1', 'tools/make-release.ps1', 'tools/make-cia.ps1', 'tools/release', 'tools/setup',
         'tools/nectar-convert', 'tools/nectar-preview', 'tools/nectar-save', 'tools/ease-dump',
-        'art/banner 1.png', 'art/stylus-2x.png', 'art/stylus-2x-shadow.png', 'art/CREDITS.md')
+        'art/banner 1.png', 'art/icon.png', 'art/stylus-2x.png', 'art/stylus-2x-shadow.png', 'art/CREDITS.md')
+    if ($hasShared) {
+        # The shared code goes beside the rest, as in GitHub's copy.
+        $srcPaths = @($srcPaths | Where-Object { $_ -notin @('platform', 'third_party') })
+    }
     Invoke-Checked $git (@('-C', $Root, 'archive', '--format=zip', '--prefix=nectar-src/',
         "--add-file=$(Join-Path $Stage 'version.txt')", '-o', $SrcZip, 'HEAD', '--') + $srcPaths)
+    if ($hasShared) {
+        # From the repo's top and its whole tree (a subtree, HEAD:shared, would
+        # lose the repo's line-ending rules); shared/ dropped from the names.
+        $sharedZip = Join-Path $Work 'nectar-src-shared.zip'
+        Invoke-Checked $git @('-C', (Split-Path -Parent $Root), 'archive', '--format=zip', '-o', $sharedZip,
+            'HEAD', '--', 'shared/platform', 'shared/third_party')
+        Invoke-Checked 'python' @('-I', '-c', 'import sys, zipfile; d = zipfile.ZipFile(sys.argv[1], "a"); s = zipfile.ZipFile(sys.argv[2]); [d.writestr(i.filename.replace("shared/", "nectar-src/", 1), s.read(i), zipfile.ZIP_DEFLATED) for i in s.infolist() if not i.is_dir()]; d.close()', $SrcZip, $sharedZip)
+    }
     Write-Host ("Source: {0} ({1:N1} MB, commit {2})" -f $SrcZip, ((Get-Item $SrcZip).Length / 1MB), $commit)
 }

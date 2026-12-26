@@ -7,17 +7,18 @@
 //
 // Controls: the screens' own (title_screen.h: touch, A, D-pad, B), plus
 //            START  the menu (on the missing-content notice: quit)
-//            Debug builds only:
-//            SELECT  on-screen overlay off/bottom/top (off at start: the
-//               same figures go to the log, 3dslink's terminal and
-//               nectar-log.txt, every 2 s)
-//            L  800/400px (also in the title's Settings; this skips the menus)
+//            No SELECT, in any build: Luma's Rosalina menu opens with
+//            L+Down+SELECT. Debug builds' on-screen overlay is set by
+//            capture.txt ("overlay 1" bottom, "overlay 2" top; off without:
+//            the same figures go to the log, 3dslink's terminal and
+//            nectar-log.txt, every 2 s).
 //
 // A file capture.txt next to content/ automates input (for checking a
 // build in the emulator): lines "picker N" (straight to the save picker at
 // frame N), "settings N" (open Settings from the picker at frame N),
 // "gallery N" (open the gallery from the picker at frame N), "continue N"
-// (Continue on the picker's slot at frame N), and button presses "up N",
+// (Continue on the picker's slot at frame N), "overlay N" (debug builds:
+// the overlay, 1 bottom, 2 top), and button presses "up N",
 // "down N", "left N", "right N", "a N", "b N", "l N", "r N", "y N" (that
 // button pressed at frame N, e.g. to enter the hidden menus' code).
 
@@ -99,7 +100,7 @@ void draw_notice(gfx::Screen screen, ContentCheck kind, std::uint32_t have) {
     };
     static const Text kMissing{"HuniePop's files aren't on the SD card.", "Nectar makes them from your own copy of HuniePop,",
                                "on your PC. Nothing from the game comes with it.", "To set it up:",
-                               {{"On your PC, run Nectar Setup.exe", "from the Nectar zip."},
+                               {{"On your PC, run Nectar Setup", "from the Nectar download."},
                                 {"Pick where you play and press", "Convert and Install."},
                                 {"Start Nectar again.", nullptr}}};
     static const Text kOldNectar{"This Nectar is older than its files.", "They were made by a newer Nectar Setup,",
@@ -109,7 +110,7 @@ void draw_notice(gfx::Screen screen, ContentCheck kind, std::uint32_t have) {
                                   {"Start Nectar again.", nullptr}}};
     static const Text kOldFiles{"Nectar's files are older than this Nectar.", "They were made by an older Nectar Setup,",
                                 "so they need making again.", "To update them:",
-                                {{"On your PC, run Nectar Setup.exe", "from the new Nectar zip."},
+                                {{"On your PC, run Nectar Setup", "from the new Nectar download."},
                                  {"Press Convert and Install.", nullptr},
                                  {"Start Nectar again.", nullptr}}};
     const Text& t = kind == ContentCheck::OldNectar ? kOldNectar : kind == ContentCheck::OldFiles ? kOldFiles : kMissing;
@@ -159,6 +160,7 @@ struct CaptureScript {
     int settings_frame = -1;
     int gallery_frame = -1;
     int continue_frame = -1;
+    int overlay = 0; // debug builds: 1 the bottom, 2 the top
     static constexpr int kMaxPresses = 64;
     int press_frames[kMaxPresses] = {};
     std::uint32_t press_keys[kMaxPresses] = {};
@@ -177,6 +179,7 @@ struct CaptureScript {
             if (std::strcmp(word, "settings") == 0) settings_frame = value;
             if (std::strcmp(word, "gallery") == 0) gallery_frame = value;
             if (std::strcmp(word, "continue") == 0) continue_frame = value;
+            if (std::strcmp(word, "overlay") == 0) overlay = value;
             static const struct {
                 const char* name;
                 std::uint32_t key;
@@ -306,6 +309,9 @@ int run(const platform::Options& options) {
     static CaptureScript script;
     script.load();
     if (script.press_count) plat::log("capture.txt: %d button press(es)", script.press_count);
+#ifndef NDEBUG
+    overlay = script.overlay == 1 ? OverlayPlace::Bottom : script.overlay == 2 ? OverlayPlace::Top : OverlayPlace::Off;
+#endif
 
     // Reloads and texture moves wait for begin_frame: the GPU may still be
     // drawing from the textures until then.
@@ -364,18 +370,6 @@ int run(const platform::Options& options) {
         // still: no update, no input (as the PC's pause, the music aside).
         const bool menu_frozen = menu_was_open || quit_menu.is_open();
         // (ZL turns pages, not the New 3DS's clock; the fast clock stays on.)
-#ifndef NDEBUG
-        if (in.pressed & input::kSelect) {
-            overlay = overlay == OverlayPlace::Off    ? OverlayPlace::Bottom
-                    : overlay == OverlayPlace::Bottom ? OverlayPlace::Top
-                                                      : OverlayPlace::Off;
-        }
-        if ((in.pressed & input::kL) && info.has_wide_top) {
-            settings.wide_top = !settings.wide_top;
-            save_settings(settings);
-            reload_pending = true;
-        }
-#endif
         if (static_cast<int>(frame) == script.picker_frame) title.skip_to_picker();
         if (static_cast<int>(frame) == script.settings_frame) title.open_settings();
         if (static_cast<int>(frame) == script.gallery_frame) title.open_gallery();
@@ -386,6 +380,9 @@ int run(const platform::Options& options) {
             if (in.touch.down) scripted.touch.down = false;
             else menu_swallow_touch = false;
         }
+        // Motion Gyro: the gyroscope on only in the game with it chosen (it
+        // draws power); its turn reaches the location's pan with the input.
+        input::set_gyro(settings.motion == Motion::Gyro && location->active());
         if (menu_frozen) {
             // (Nothing: the screens wait under the menu.)
         } else if (location->active()) {

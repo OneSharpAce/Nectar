@@ -28,6 +28,15 @@ constexpr float kBackgroundScale = 1.25f;  // (1.1867 filled the 5:3 screen; 1.2
 constexpr float kPanUnits = 30.0f;          // the PC's background pans 30 .. -30 with the mouse
 constexpr float kGirlPanUnits = 15.0f;      // the PC's girl pans 15 .. -15, the same way (half as far)
 constexpr float kPanPeriod = 15.0f;         // seconds there and back
+// Motion: Gyro. The console's turn stands in for the PC's mouse x: turned
+// kGyroRange degrees to the left is the mouse at the left edge (the place
+// +30), and to the right the right edge. The turn eases back to straight
+// ahead over a few seconds (the gyro measures turning, not where it points,
+// so how you hold it becomes the middle).
+constexpr float kGyroRange = 2.0f;          // degrees each way for the full pan (a hand's small movements show)
+constexpr float kGyroRecentre = 3.0f;       // seconds: the turn's time constant back to the middle
+// Bonus Round Cheats: the bonus round bar's drain as a share of the PC's speed.
+float bonus_drain_speed(BonusDrain d) { return d == BonusDrain::None ? 0.0f : d == BonusDrain::Half ? 0.5f : 1.0f; }
 constexpr float kBackgroundShiftMax = (948.0f * kBackgroundScale - 900.0f) / 2;
 constexpr const char* kDaytimes[4] = {"Morning", "Afternoon", "Evening", "Night"};
 
@@ -739,6 +748,7 @@ void LocationScreen::start_puzzle() {
     setup.cheat_unlimited_moves = (settings_->cheats & kCheatUnlimitedMoves) != 0;
     setup.cheat_max_sentiment = (settings_->cheats & kCheatMaxSentiment) != 0;
     setup.cheat_instant_passion = (settings_->cheats & kCheatInstantPassion) != 0;
+    setup.bonus_drain_speed = bonus_drain_speed(settings_->bonus_drain); // (Bonus Round Cheats)
     for (int t = 0; t < kTraitCount && t < TraitsApp::kTraits; ++t) setup.trait_levels[t] = trait_levels_[t];
     save::SaveGame& game = store_->game();
     save::SaveGame::GirlState her;
@@ -771,6 +781,10 @@ void LocationScreen::start_puzzle() {
     }
     setup.difficulty = game_difficulty_ == 0 ? PuzzleDifficulty::Easy : game_difficulty_ == 2 ? PuzzleDifficulty::Hard : PuzzleDifficulty::Normal;
     setup.trail_limit = settings_->particles == ParticleLimit::Low ? 0 : settings_->particles == ParticleLimit::Medium ? 6 : 12;
+    // Her panties can come off: the mod's art under the game's (the mod on),
+    // the January 23 build too (2026-12-25, your call: its art is the same).
+    setup.panties_come_off = girl_.has_game_underwear();
+    bonus_mod_undress_ = setup.panties_come_off;
     // The affection goal and the money's levels.
     std::vector<PuzzleGoalGirl> goal_girls;
     // (The bonus round's goal: the PC's count of girls whose panties you've won.)
@@ -824,6 +838,7 @@ void LocationScreen::update_puzzle(float dt, const input::State& in) {
     if (PuzzleGame* g = puzzle_.game()) {
         g->set_cheats((settings_->cheats & kCheatUnlimitedMoves) != 0, (settings_->cheats & kCheatMaxSentiment) != 0,
                       (settings_->cheats & kCheatInstantPassion) != 0);
+        g->set_bonus_drain_speed(bonus_drain_speed(settings_->bonus_drain));
     }
     puzzle_.update(dt, in);
     update_effect_slots(dt);
@@ -880,15 +895,17 @@ void LocationScreen::update_puzzle(float dt, const input::State& in) {
                 platform::log("gifts: the ability's done; %d lasting effects", static_cast<int>(g->active_effects().size()));
             }
             break;
-        // The PC hides the bra: the bonus round past half; past 3/4 the
-        // panties, a mod's art under them (Nectar's own). The January 23
-        // build's underwear stays on through the bonus round (the bra's
-        // fade came with the Valentine's update).
+        // The PC hides the bra: the bonus round past half; with a mod's art
+        // under her panties, the bra past 30% and the panties past 60%
+        // (Nectar's own). The January 23 build's underwear stays on through
+        // the bonus round without the mod (the bra's fade came with the
+        // Valentine's update); with the mod it comes off as the later
+        // build's does (2026-12-25).
         case K::HideBra:
-            if (!store_->january()) girl_.hide_bra();
+            if (!store_->january() || bonus_mod_undress_) girl_.hide_bra();
             break;
         case K::HidePanties:
-            if (!store_->january() && girl_.hide_panties()) platform::log("date: the bonus round past 3/4: her panties go");
+            if (bonus_mod_undress_ && girl_.hide_panties()) platform::log("date: the bonus round past 60%%: her panties go");
             break;
         case K::TrailLanded:
             // A token's energy trail done (the bonus round): a sound of hers when
@@ -2995,13 +3012,28 @@ void LocationScreen::update(float dt, const input::State& raw) {
             if (NodeAnim* n = scene_.anim(card_.stats)) n->oy = kStatsFrom * (1 - progress(met_rise_t_, 0, 0.5f, Ease::OutSine));
             if (met_rise_t_ >= 0.5f) met_rise_t_ = -1;
         }
-        // The drift (the Motion setting; Nectar's own): the PC pans the place
+        // The pan (the Motion setting; Nectar's own): the PC pans the place
         // 30 units each way and the girl showing 15, the same way, with the
-        // mouse while the place is settled (each frame);
-        // on its own here, a slow swing.
-        if (settled_ && travel_.state == Travel::State::None && !paused) pan_t_ += dt;
-        const float phase = std::sin(pan_t_ * 2 * 3.14159265f / kPanPeriod);
-        const bool place_moves = settings_->motion != Motion::Off, girls_move = settings_->motion == Motion::Both;
+        // mouse while the place is settled: toward the mouse's spot, 1/40 of
+        // the way a step, a step at most every 0.01 s. Auto: a slow swing on
+        // its own. Gyro: the PC's own steps, the console's turn for the mouse.
+        const bool movable = settled_ && travel_.state == Travel::State::None && !paused;
+        if (movable) pan_t_ += dt;
+        float phase = std::sin(pan_t_ * 2 * 3.14159265f / kPanPeriod);
+        if (settings_->motion == Motion::Gyro) {
+            gyro_turn_ += in.turn_dps * dt;
+            gyro_turn_ -= gyro_turn_ * std::min(1.0f, dt / kGyroRecentre);
+            gyro_turn_ = std::max(-kGyroRange, std::min(kGyroRange, gyro_turn_));
+            gyro_step_t_ += dt;
+            if (movable && gyro_step_t_ >= 0.01f) {
+                gyro_step_t_ = 0;
+                gyro_pan_ += (gyro_turn_ / kGyroRange - gyro_pan_) / 40.0f;
+            }
+            phase = gyro_pan_;
+        } else {
+            gyro_turn_ = 0, gyro_pan_ = phase; // (switched to Gyro: it starts from where the swing is)
+        }
+        const bool place_moves = settings_->motion != Motion::Off, girls_move = place_moves;
         if (NodeAnim* a = scene_.anim(card_.backgrounds)) a->ox = place_moves ? kPanUnits * 0.266667f * kBackgroundScale * phase : 0;
         const float girl_pan = kGirlPanUnits * 0.266667f * (settings_->girl_full_hair ? 1.08f : 1.2f) * phase;
         if (NodeAnim* g = scene_.anim(card_.girl)) g->ox = girls_move && duo_.main_shown ? girl_pan : 0;
@@ -7548,10 +7580,27 @@ void LocationScreen::talk_step() {
             pauseable_ = true;
             talk_step();
             break;
-        case TalkStep::Kind::Particles:
-            platform::log("scene: particles (emitter %d) at %.0f,%.0f (with the puzzle, G8)", st.value, st.x, st.y);
+        case TalkStep::Kind::Particles: {
+            // The PC's particle step: an emitter at a place on its screen, and
+            // its sound. Its one use (the opening's date, Kyu's gift) bursts
+            // where the date gift the next step adds lands: here, the
+            // column's first free date gift slot.
+            const char* emitter = effects_ ? effects_->emitter_name(st.value) : nullptr;
+            int slot = -1;
+            for (int k = 0; k < Inv::kRow && slot < 0; ++k) {
+                if (date_gifts_[k] == 0) slot = k;
+            }
+            if (emitter && column_ && slot >= 0 && gifts_.slot[slot] >= 0) {
+                float x = 0, y = 0;
+                scene_.screen_position(gifts_.slot[slot], &x, &y);
+                particles_.emit(gfx::Screen::Bottom, emitter, st.group.c_str(), x, y, 0, 0, kGridPx, 1);
+            }
+            if (sounds_ && !st.clip.empty()) sounds_->play_sound(st.clip.c_str());
+            platform::log("scene: particles %s (emitter %d)%s", emitter ? emitter : "?", st.value,
+                          column_ && slot >= 0 ? "" : " (no date gift slot: the sound only)");
             talk_step();
             break;
+        }
         case TalkStep::Kind::Message:
             add_message(st.value);
             talk_step();

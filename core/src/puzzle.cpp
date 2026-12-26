@@ -698,16 +698,23 @@ void PuzzleGame::update(float dt) {
         break;
     default: break;
     }
-    if (bonus_round_ && lifetime_ - bonus_drain_timestamp_ >= bonus_drain_delay_ && affection_ < goal_ &&
+    // (Bonus Round Cheats: the PC's delay between points stretched by the
+    // chosen speed: Half Drain twice the delay, No Drain none at all.)
+    if (bonus_round_ && setup_.bonus_drain_speed > 0 &&
+        lifetime_ - bonus_drain_timestamp_ >= bonus_drain_delay_ / setup_.bonus_drain_speed && affection_ < goal_ &&
         state_ != PuzzleState::Finished && state_ != PuzzleState::Complete) {
         bonus_drain_timestamp_ = lifetime_;
         add_resource(PuzzleResource::Affection, -1);
     }
-    if (bonus_round_ && bonus_bra_on_ && affection_ > goal_ / 2) {
+    // The undressing: the PC's bra past half the goal; with the mod (her
+    // panties can come off) the bar split in three, the bra past 30% and
+    // the panties past 60% (Nectar's own).
+    const int bra_at = setup_.panties_come_off ? goal_ * 3 / 10 : goal_ / 2;
+    if (bonus_round_ && bonus_bra_on_ && affection_ > bra_at) {
         bonus_bra_on_ = false;
         emit(ev(Event::Kind::HideBra));
     }
-    if (bonus_round_ && bonus_panties_on_ && affection_ > goal_ * 3 / 4) {
+    if (bonus_round_ && bonus_panties_on_ && setup_.panties_come_off && affection_ > goal_ * 6 / 10) {
         bonus_panties_on_ = false;
         emit(ev(Event::Kind::HidePanties)); // (Nectar's own; the PC has no such step)
     }

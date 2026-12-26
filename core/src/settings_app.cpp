@@ -51,8 +51,8 @@ constexpr FrameInfo kFrameInfo[] = {
     // a tap the next colour round; LED On / Off in the second, a toggle (the
     // cheats' chosen look while on). Labels set by refresh_set.
     {3, "Message Light", {nullptr, nullptr}, 2, false},
-    // Nectar's: the PC's mouse drift, on its own here.
-    {4, "Motion", {"Off", "Background", "Both"}, 3, false}, // (Background & Girl: 17 characters don't fit a switch)
+    // Nectar's: the PC's mouse pan, on its own or by the gyroscope.
+    {4, "Motion", {"Off", "Auto", "Gyro"}, 3, false},
     {4, "Particle Limit", {"High", "Medium", "Low"}, 3, false},
     // The PC's in-game frames (its Settings app outside the title).
     {2, nullptr, {}, 3, false},
@@ -66,6 +66,10 @@ constexpr FrameInfo kFrameInfo[] = {
     // or without the mod.
     {4, "Nude Cheats", {"Normal", "Sex Start", "Always"}, 3, false},
     {4, "Puzzle Cheats", {"Unlimited Moves", "Max Sentiment", "Instant Passion"}, 3, true},
+    // The bonus round's bar: how fast it drains by itself, one choice of
+    // three (BonusDrain; the PC's drains a point every 0.035 to 0.065 s by
+    // difficulty: Half Drain doubles that, No Drain stops it).
+    {4, "Bonus Round Cheats", {"Normal Drain", "Half Drain", "No Drain"}, 3, false},
     {3, "Food & Drink Cheats", {"Always Full", "Always Drunk"}, 2, true},
     // The Add buttons act on a running game (on the title they do nothing).
     // Three options each, munie and hunie: Unlimited (nothing spent),
@@ -84,7 +88,7 @@ constexpr unsigned kToggleBits[][3] = {
 };
 // The on/off frames' bits: row (SettingsApp::toggle_row), option k.
 unsigned toggle_bit(int row, int k) {
-    return row >= 0 && row < 4 && k >= 0 && k < 3 ? kToggleBits[row][k] : 0;
+    return row >= 0 && row < static_cast<int>(sizeof kToggleBits / sizeof kToggleBits[0]) && k >= 0 && k < 3 ? kToggleBits[row][k] : 0;
 }
 
 } // namespace
@@ -512,6 +516,7 @@ int SettingsApp::frame_selected(int frame) const {
         case kFrameGender: return gender_ ? *gender_ : -1;
         case kFrameCensorship: return store_->uncensored() ? 0 : 1;
         case kFrameNudeCheats: return static_cast<int>(s.nude);
+        case kFrameBonusCheats: return static_cast<int>(s.bonus_drain);
         case kFrameMods: return s.mod == ModChoice::On ? 0 : 1;
         case kFrameHiddenMenus: return s.hidden_menus_always ? 0 : 1;
         default: return -1;
@@ -694,6 +699,7 @@ SettingsApp::Action SettingsApp::press(int b) {
                     }
                     s.cheats ^= toggle_bit(toggle_row(frame), k);
                     break;
+                case kFrameBonusCheats: s.bonus_drain = static_cast<BonusDrain>(k); break;
                 case kFrameNudeCheats:
                     s.nude = static_cast<NudeCheat>(k);
                     action = Action::GirlLook;

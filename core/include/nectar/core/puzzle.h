@@ -156,10 +156,17 @@ struct PuzzleSetup {
     int goal = 100;                    // puzzle_affection_goal() (the tutorial's 100, the bonus round's own)
     PuzzleDifficulty difficulty = PuzzleDifficulty::Normal;
     int trail_limit = 12;              // the trail limit by Particle Limit: 12, 6 or 0
+    // The bonus round's undressing (Nectar's, 2026-12-25): with her panties
+    // able to come off (the nude mod's art under them, on), the bra past 30%
+    // of the goal and the panties past 60%; else the bra past 50% (the PC's).
+    bool panties_come_off = false;
     // Nectar's Puzzle Cheats (Nectar's own Settings frame, not the PC's):
     // the moves never go down, the sentiment stays at its top, the passion
     // at its top level from the start.
     bool cheat_unlimited_moves = false, cheat_max_sentiment = false, cheat_instant_passion = false;
+    // Bonus Round Cheats: the bonus round bar's drain, as a share of the
+    // PC's speed (1 Normal Drain, 0.5 Half Drain, 0 No Drain).
+    float bonus_drain_speed = 1;
     PuzzleAbilities abilities;         // the date gifts' (abilities.txt)
 };
 
@@ -342,6 +349,8 @@ public:
     // fill their meters as they're turned on, Unlimited Moves holds the moves
     // from then; turned off, the meters go on from where they are.
     void set_cheats(bool unlimited_moves, bool max_sentiment, bool instant_passion);
+    // Bonus Round Cheats changed mid-date: the drain's speed from then.
+    void set_bonus_drain_speed(float speed) { setup_.bonus_drain_speed = speed; }
     float lifetime() const { return lifetime_; }
     // Her match lines (the PC's dialog trigger at a match): called at the
     // match, before its new tokens, with the line set's index (0 a good
@@ -489,7 +498,7 @@ private:
     int tutorial_target_def_ = -1, tutorial_target_pos_ = -1, tutorial_target_count_ = -1;
     float bonus_drain_timestamp_ = 0, bonus_drain_delay_ = 0.05f;
     bool bonus_bra_on_ = false;
-    bool bonus_panties_on_ = false; // Nectar's own: the panties past 3/4 (a mod's art under them)
+    bool bonus_panties_on_ = false; // Nectar's own: the panties past 60% (a mod's art under them)
     std::vector<int> token_defs_;      // the tokens this game draws (indexes into setup_.defs)
     std::vector<int> weights_;         // their weights, by def index
     std::vector<int> token_queue_, unready_;

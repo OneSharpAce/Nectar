@@ -44,17 +44,22 @@ enum Cheat : unsigned {
     // (1u << 5: unused; load_settings reads it as NudeCheat::SexStart.)
     kCheatUnlimitedMunie = 1u << 6,
     kCheatUnlimitedHunie = 1u << 7,
+    // (1u << 8: a test build's No Drain switch; load_settings reads it as BonusDrain::None.)
 };
 
 // The Nude Cheats frame: one choice. Normal: as the PC (the bonus round's bra
-// off past 1/2 of the goal, with a mod the panties past 3/4). Sex Start: both
+// off past 1/2 of the goal; with a mod the bra past 30%, the panties past 60%). Sex Start: both
 // off from the bonus round's start. Always: nude everywhere (topless without
 // a mod).
 enum class NudeCheat { Normal, SexStart, Always };
-// Motion (Nectar's): the drift the PC gives the place and the girl with the
-// mouse, on its own here (Nectar's own change): none, the place alone, or the
-// place and the girls.
-enum class Motion { Off, Background, Both };
+// Motion (Nectar's): the pan the PC gives the place and the girls with the
+// mouse. Off: none. Auto: a slow swing on its own. Gyro: the console's turn
+// in place of the mouse (2026-12-25; was Off / Background / Both).
+enum class Motion { Off, Auto, Gyro };
+// Bonus Round Cheats (Nectar's, 2026-12-26): how fast the bonus round's bar
+// drains by itself. Normal: as the PC (by difficulty). Half: half as fast.
+// None: it doesn't.
+enum class BonusDrain { Normal, Half, None };
 
 // LED Color (Nectar's): the console's light at a text and the HunieBee
 // word's pulse with it. The first is the HunieBee's blue, the default. `led`:
@@ -86,7 +91,8 @@ struct Settings {
     bool gift_column_left = false;
     bool message_led = true;                 // Message Light: the console's light at a text (Nectar's)
     int led_color = 0;                       // LED Color: kLedColors (0 the HunieBee's blue)
-    Motion motion = Motion::Both;            // Motion: the drift (off, the place, the place and the girls)
+    Motion motion = Motion::Auto;            // Motion: the pan (off, on its own, by the gyroscope)
+    BonusDrain bonus_drain = BonusDrain::Normal; // Bonus Round Cheats: the bar's drain
     // The PC's settings and defaults (as its game system has them).
     int music_volume = 10, sound_volume = 10, voice_volume = 10; // 0..10
     VoiceMode voice = VoiceMode::FullVoice;

@@ -43,6 +43,7 @@ public:
         kFrameMods,        // Nude Mod / Texture Mod: On / Off (with the mod and its .bak)
         kFrameNudeCheats,  // Nude Cheats: Normal / Sex Start / Always
         kFramePuzzleCheats,
+        kFrameBonusCheats, // Bonus Round Cheats: Normal Drain / Half Drain / No Drain
         kFrameFoodCheats,  // Food & Drink Cheats
         kFrameMunieCheats,
         kFrameHunieCheats,

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 
-project(Nectar VERSION 1.0.6 LANGUAGES C CXX)
+project(Nectar VERSION 1.0.7 LANGUAGES C CXX)
 
 # ---------------------------------------------------------------------------
 # Platform selection
@@ -28,7 +28,7 @@ option(NECTAR_BUILD_TESTS "Build the host unit tests" ${nectar_default_tests})
 # A build for players (tools/build.ps1 3ds -Ship; tools/make-release.ps1):
 # no cheats or hidden menus, no debug hooks, no way back to the title (the
 # PC's window just closes). Test builds keep them.
-option(NECTAR_SHIP "A build for players: no cheats, hidden menus, debug hooks or title return" OFF)
+option(NECTAR_SHIP "The players' build (today the same code as release: nothing reads NECTAR_SHIP yet)" OFF)
 if(NECTAR_SHIP)
     add_compile_definitions(NECTAR_SHIP=1)
 endif()
@@ -73,13 +73,28 @@ endfunction()
 # ---------------------------------------------------------------------------
 # Targets
 # ---------------------------------------------------------------------------
+# The code both games share (the platform layer, the vendored libraries): in
+# the combined repo ../shared; in GitHub's copy (tools/export-github.py) beside
+# this file.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/platform/CMakeLists.txt")
+    set(NECTAR_SHARED "${CMAKE_CURRENT_SOURCE_DIR}")
+else()
+    set(NECTAR_SHARED "${CMAKE_CURRENT_SOURCE_DIR}/../shared")
+endif()
+set(NECTAR_BACKEND "${NECTAR_PLATFORM}")
+set(NECTAR_FLAGS nectar_build_flags)
+
 add_subdirectory(formats)    # file format structs + layout parser (shared)
 add_subdirectory(save)       # the PC save files: BinaryFormatter reader/writer (shared)
 if(NOT NECTAR_PLATFORM STREQUAL "3ds")
-    add_subdirectory(third_party/rg_etc1)  # ETC1 encoder/decoder (vendored; PC tools)
-    add_subdirectory(third_party/stb)      # JPEG/PNG reading (vendored; PC tools)
+    if(NOT TARGET rg_etc1) # (the combined repo's top CMakeLists adds shared/ once, for both games)
+        add_subdirectory(${NECTAR_SHARED}/third_party/rg_etc1 third_party/rg_etc1)  # ETC1 encoder/decoder (vendored; PC tools)
+        add_subdirectory(${NECTAR_SHARED}/third_party/stb third_party/stb)          # JPEG/PNG reading (vendored; PC tools)
+    endif()
 endif()
-add_subdirectory(platform)   # interface + the selected backend
+if(NOT TARGET nectar_platform)
+    add_subdirectory(${NECTAR_SHARED}/platform platform) # interface + the selected backend (shared)
+endif()
 add_subdirectory(core)       # platform-independent code
 add_subdirectory(app)        # the executable (and .3dsx on 3DS)
 

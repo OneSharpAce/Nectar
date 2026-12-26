@@ -36,6 +36,7 @@ class EffectTable {
 public:
     bool load();
     const EmitterDef* emitter(const char* name) const;
+    const char* emitter_name(int id) const; // by its PC id (a scene's particles step), or nullptr
     const std::vector<std::string>* group(const char* name) const;
 
 private:
